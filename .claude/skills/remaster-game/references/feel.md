@@ -67,6 +67,7 @@ The stick is analog: it points where Harry or Connor goes, all the way round, an
 - Settings that cannot be filmed are shown another way: the live world in a small window for the lens and the light, bars that move with the music, a creature that calls at the chosen loudness, a line of subtitles, the key lighting up.
 - Pages, groups, a list on the left and a card on the right hold any number of settings. Arrows reach everything, also back and the pages; the game's own small sounds for moving and choosing; a finger drags a list and chooses on release.
 - The second game deserves the menus of the first. Put pictures of both side by side before you call it done.
+- One tap, one menu: what closes yours must not also reach the game's own menu under it. Try *Back* by key, mouse and finger, from the title and in the middle of a game.
 - Offer mock-ups before you build, and more than one.
 
 ## Look

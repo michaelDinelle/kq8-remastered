@@ -24,6 +24,11 @@ The rule: **modernise the hands, not the game.** People remember the game throug
 | "the stick feels weird" | its middle moved; a control that stays put can be learned |
 | "his head shakes, only indoors" | a second level of detail with its points in another order |
 | "something flickers over there" | an effect held for one picture of four |
+| "things clip when I walk, like the ivy" | the camera had no body: let a box, not a line, find its way, and let whatever comes too near the eye melt away. Not in scenes; those have close-ups |
+| "the camera is mushy" | it followed the hand an eighth of a second later. Look for smoothing in the mouse *and* in the camera; old smoothing also makes the speed depend on the frame rate |
+| "the skip button does nothing" | pressed and let go between two pictures. A tap must last about a tenth of a second |
+| "it looks blurry" | menus painted into the small picture of the world and stretched with it. Paint them onto the window itself |
+| "the menu is laggy" | measure where it goes. Make the drawing faster; never quietly replace it with less, they notice and mind |
 
 They are nearly always right about *that*, and often not about *what*. Reproduce it in their spot, with their movement.
 

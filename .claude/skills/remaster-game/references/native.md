@@ -25,6 +25,7 @@ Engines often come as a small .exe and big .dlls. Good news: libraries export th
 
 - Translate all of them in one go into one address space; move those whose addresses collide (their relocation table says what to change). Calls between them become plain calls.
 - Replace a function by its name, not its address: a text file with "library, their name, ours". Skip whole drivers that way (Direct3D, OpenAL) while keeping the object and settings they register.
+- Many engines keep the rules in scripts (UnrealScript, QuakeC, Lua). Write a small decompiler first, for reading: most questions are answered there. Then reach variables and functions by name and wrap functions, instead of patching machine code. A wrapper must call the original once, even if it hides what that does: the call also moves the script on.
 - Exceptions (Microsoft C++): unpack the handler's tables (`mov eax, info; jmp __CxxFrameHandler`), run the destructors, call the catch block on the function's own frame, and unwind the host's stack with an exception of your own. Wrap only functions that write to `fs:[0]`. Engines use this for a missing file, not only for disasters.
 - Code that rewrites itself (inner loops kept among the data): read those operands from memory instead of baking them in.
 - Say that you are the plainest processor there is (`cpuid`), and the MMX and 3DNow variants are never called.
@@ -53,6 +54,9 @@ Write each function when the game first asks for it; print its name and stop unt
 - Draw into a canvas of twice the window's size and scale down; then put menus and pointers on top at full sharpness.
 - Widescreen: change the game's own lens, not the picture. Then look for everything that was glued to the 4:3 edges: bars, pointers, fades, things that appear at the border, corners that nobody clears.
 - Smooth motion: the world usually moves 15 to 30 times a second. Keep that clock, remember the last two states, and draw in between (`src/remaster/smooth.cpp`): positions, turns, and the shape of every body. Match points by which one they are, not by order. Leave out what jumps.
+- Few, large orders: walls of one material together, all light maps on one sheet (with a border of one point around each), one small shader for each kind of surface instead of one that asks. 271 orders became 50, and speed doubled where it was short.
+- A picture format you do not know: draw it in bright pink, log it, and let the tests fail on that line. Searching the files for it is no proof that nobody uses it.
+- Letters and icons made for 480 lines: draw the letters again from outlines, and enlarge small pictures along smooth curves with soft edges.
 - Effects that work per step will strobe if you compute them once per step but draw four times. Hold their result.
 
 ## Sound and films
@@ -65,7 +69,7 @@ If the engine throws models out and loads them again, it notices a new one by it
 
 ## Other devices
 
-- **iPad, iPhone**: the same sources as a library in a small Xcode project; OpenGL ES 3; memory for the game is smaller; the app may be put to sleep at any moment, so stop drawing at once. Films must be skippable by touch. A simulator draws slowly: judge speed only on a real device.
+- **iPad, iPhone**: the same sources as a library in a small Xcode project; OpenGL ES 3; memory for the game is smaller; the app may be put to sleep at any moment, so stop drawing at once. Films must be skippable by touch. On an iPad the window's own renderbuffer must stay bound, the finished picture is drawn into the window rather than copied (copying is refused), and compressed textures (S3TC) must be unpacked first. A simulator has no graphics chip: draw fewer points there, and judge speed on a real device. The person will try the simulator all the same, so it must not embarrass you.
 - **Windows**: zig compiles for it from anywhere. Put what differs in one file per system (`platform_*.cpp`, `film_*`). Wine is a fair test, not a proof; say so.
 - **Intel Macs**: a second pass of the compiler, and Rosetta to test it.
 - One set of sources for all of them. What a finger or a key does is decided in one place, so that no device falls behind.

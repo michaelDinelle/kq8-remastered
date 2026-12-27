@@ -18,6 +18,8 @@ An agent is a user as well: `AGENTS.md` says what to run when someone hands over
 
 - Tell one small story with the *game's own* scenes, voices and music. No text, no beats, no effects of yours: they read as advertising.
 - Open on the best second you have, not on a logo or a menu. Show the modern version first, the old one for a moment beside it.
+- Film with a clock of your own: every picture lasts exactly a sixtieth of a second, however long it takes to draw, and the sound is mixed for the same span. Then every take can be repeated to the frame, in better quality than the screen has. It also lets two devices play the same move, so that the film can cut from one to the other in mid-flight.
+- Go to places as the story does. A map opened by itself may show the end of the game, with the wrong clothes on.
 - Play like a person. No running against walls, no stumbling, no swinging at air, no cheating that shows. Write checks for these and let the edit refuse to build when one fails.
 - Whole sentences: never cut inside a phrase, leave a breath between two speakers. One piece of music carries the film and steps back for voices.
 - Watch every cut, both sides, at full size, before anyone else does.

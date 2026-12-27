@@ -2,7 +2,7 @@
 
 ## What may be in the repository
 
-Your own code, your own art, free libraries with their licences. **Not**: the game's files, code translated from them, films, sounds, fonts, icons or textures from it, or sentences copied from its manual, not even reworded ones. Check the *history* as well: an icon removed today is still in yesterday's commit. Start a clean history if in doubt.
+Your own code, your own art, free libraries with their licences. **Not**: the game's files, code translated from them, films, sounds, fonts, icons or textures from it, or sentences copied from its manual, not even reworded ones. The finished app holds the game: put `*.app` and every file type of the game into `.gitignore` *before* the first commit, because one `git add -A` is enough. Check the *history* as well: an icon removed today is still in yesterday's commit. Start a clean history if in doubt.
 
 Everything else is made on the player's computer from the copy they own. Compare a checksum of the program first, and say kindly what to do when it is another version. Screenshots and a trailer are customary, not a right: keep them few, credit the owner, take them down if asked. Say that you are not affiliated. You are not a lawyer, so tell the person that too.
 

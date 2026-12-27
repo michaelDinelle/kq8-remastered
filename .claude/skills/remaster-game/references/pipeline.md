@@ -1,0 +1,76 @@
+# The whole pipeline
+
+This is the default order, and the default *scope*: someone who points at a game wants all of it, not a first picture and a question. Work through it by yourself. Copy the boxes into `PIPELINE.md` in the project and keep them honest: ticked means seen working, with a word on how; crossed out means "this game does not need it", with the reason.
+
+Stop for the person only where a stage says **ask**. Show something at every gate (▸): a picture, a film of ten seconds, an app to open. Commit at every gate.
+
+## 1 · Runs
+
+- [ ] The copy is theirs and untouched; the project has its own folder and version control; the game's files are ignored by it
+- [ ] Which engine, which processor, which graphics and sound, what is protected, what is data ([native.md](native.md))
+- [ ] ▸ Title or first level on the screen, by the game's own code
+- [ ] Sound, music, speech and films, each once: played, stopped, and *not* still playing in the next place
+- [ ] **Every level opens and closes** by script; look at the sheet of pictures
+- [ ] New game → play → save → quit → load → the same place, the same things in the pockets
+- [ ] Speed is right at 30, 60 and 120 pictures a second, and the frame time has no spikes
+
+## 2 · Looks right on today's screens
+
+- [ ] Fills any window: 16:9, 16:10, 21:9, 4:3, a phone, upright. More world at the sides, nothing stretched, nothing cut
+- [ ] As sharp as the screen, edges smoothed; letters and icons at a size one can read from the sofa, not shrunk by the resolution
+- [ ] Everything that was glued to 4:3: bars, pointers, fades, loading screens, film borders, credits, menu backgrounds, corners nobody clears
+- [ ] Things that wait just outside the old picture do not pop in at the new edge
+- [ ] Everything moves as smoothly as the camera does: bodies, particles, moving platforms, first person hands
+- [ ] A comfortable angle of view, and a slider for it
+- [ ] The original's own best effects are on, fast, and do not flicker (hold still for 300 pictures and compare them)
+- [ ] Opens in its final shape: no flash of another size, no black, no old message for a blink
+
+## 3 · Feels right
+
+- [ ] WASD *and* arrows, mouse look, no two fingers needed for what one does ([feel.md](feel.md))
+- [ ] Forgiving: near counts, early counts, any order counts. Difficulty, damage, distances unchanged
+- [ ] A game controller: sticks, buttons, triggers, unplugged and plugged in again
+- [ ] Every scene and film can be skipped with any obvious key, a button and a finger, and says so for a moment
+- [ ] Pausing when the window loses the player; letting go of the mouse then and in every menu
+- [ ] ▸ Play for half an hour like a person: explore, fight, solve, die, come back. Write down what annoys. Fix it. Again
+
+## 4 · Menus
+
+- [ ] Start, pause, load, save, options, credits: one family, in the game's own letters and materials, filling the screen
+- [ ] Continue comes first when there is something to continue. Saves have a picture, a place and a time
+- [ ] Options in groups with a word and a live picture for each: picture, view, sound, controls (keys that can be changed), language, the original look
+- [ ] Complete with arrows and Enter, with the mouse, with a controller, with a finger. Back is always visible
+- [ ] The game's own messages, tips and prompts match, and name the keys as they are now
+
+## 5 · Goes anywhere
+
+- [ ] One self-contained app: no other installation, any folder, any newer system down to the oldest that is reasonable; Intel as well
+- [ ] Saves and settings in the player's own folder, never in the app; a new version finds them
+- [ ] A log of this session and the last, and a report when it crashes that says where and what was going on
+- [ ] iPad and iPhone: fixed controls, skip, saves in the Files app, the app put to sleep and woken, every shape of screen with everything open. **Ask** before installing on their device; never while they play
+- [ ] Windows, if the libraries allow it. Say what was only tried in Wine
+
+## 6 · Theirs
+
+- [ ] Their emblem, where the game has a place for one: something that turns, waits or marks. In the game's own light and colours, never pasted on
+- [ ] An icon at every size
+
+## 7 · Ships
+
+- [ ] One command makes it all from their copy; proven from an empty folder ([publish.md](publish.md))
+- [ ] A page with the film, pictures, how to, honest limits; links to where the game is sold and to them
+- [ ] ▸ The film: one minute, a story, both devices, the then-and-now
+- [ ] Versions of it for each place (X, YouTube, a GitHub page), a thumbnail, and words to post
+- [ ] No game files, names, keys or addresses in the history. **Ask** before anything becomes public, and say what could go wrong with the owner of the game *before* it does
+
+## 8 · Leaves the place clean
+
+- [ ] Test folders, copies and pictures gone; nothing still running; their saves unchanged
+- [ ] What this game taught that the next one could use is written into this skill
+
+## How to keep going alone
+
+- Decide matters of taste yourself and say in one line what you chose. They can see it and will tell you.
+- When something resists for the third time, step back: is there a way around it, is it needed at all? Then the next box; come back later.
+- Long work gets lost between sessions. After each gate write into `PIPELINE.md` what works, what does not, what you were about to do.
+- "It works" means you looked. Report what you did not look at in the same breath.

@@ -9,6 +9,12 @@ The result is the *original game*, running as a native program and feeling the w
 
 King's Quest: Mask of Eternity, in the repository this skill came with, is a complete worked example. When a step below names a file such as `tools/recomp.py`, it means that one: read it before writing your own, and take what fits.
 
+## What "remaster this" means
+
+All of it. Runs, looks, feels, menus, every device, their emblem, one command, the film. Nobody will list these for you, and they should not have to: [references/pipeline.md](references/pipeline.md) is the list, in order, with how to know that each part is done. Copy it into the project at the start and work through it without waiting to be asked for the next piece. Stop only where it says **ask**.
+
+If they want less ("just get it running"), do less. If they add wishes, those go in front.
+
 ## Before anything else
 
 - **Whose copy is it?** Work from the files the person brings. Never download the game, never put its files, its translated code or its artwork in a repository, and never offer to share the finished app.
@@ -17,6 +23,8 @@ King's Quest: Mask of Eternity, in the repository this skill came with, is a com
 - **Version control from the first day it runs.** Commit each change alone, with a tag for every state they called good. People get bolder with ideas when nothing can be lost.
 
 ## The road
+
+The short version of the pipeline:
 
 1. **Look.** Unpack the installer, list the programs and libraries, find out which processor, which graphics interface (software, DirectDraw, Glide, Direct3D, OpenGL), which sound and film formats. Look for symbols, debug strings and scripts: many games of the nineties are half data, and their consoles are still there.
 2. **Choose the way in.** Take the first that holds:
@@ -27,7 +35,7 @@ King's Quest: Mask of Eternity, in the repository this skill came with, is a com
 4. **Make it right.** Compare with the original until pictures, speed and sound match. Do not improve anything yet: you cannot tell a feature from a bug before this point.
 5. **Make it feel good.** Read [references/feel.md](references/feel.md). This is where most of the work and nearly all of the joy is.
 6. **Bring it to other devices**: see the end of [references/native.md](references/native.md).
-7. **Make it last.** A crash report that explains itself, a self-contained app, saved games outside of it, one command that builds everything. Then, if they want to publish: [references/publish.md](references/publish.md).
+7. **Make it last, and ship it.** A crash report that explains itself, a self-contained app, saved games outside of it, one command that builds everything, the page and the film: [references/publish.md](references/publish.md). Making something public is their decision each time.
 
 Give them something to play as early as step 3 and after every improvement. An hour of their playing finds more than a day of your measuring.
 

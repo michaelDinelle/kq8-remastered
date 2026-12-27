@@ -1,6 +1,6 @@
 # From an old .exe to a native program
 
-Contents: how it works · the translator · the world around it · graphics · sound and films · memory · other devices · traps
+Contents: how it works · the translator · several libraries and C++ · copy protection · known engines · the world around it · graphics · sound and films · memory · other devices · traps
 
 ## How it works
 
@@ -18,6 +18,25 @@ It beats an emulator in speed and in what you can change, and beats a decompilat
 - Write several files of similar size, so that they compile side by side.
 
 Memory: reserve the game's 4 GB in one piece at a fixed address, so that every access is `base + address`. Leave the first 64 KB unreadable: null pointers then stop where they happen. Choose the address per system (`cpu.h`): Windows hands out low addresses at random, iPads give an app less room.
+
+## Several libraries, and C++
+
+Engines often come as a small .exe and big .dlls. Good news: libraries export their functions *by name*, with the argument types in it.
+
+- Translate all of them in one go into one address space; move those whose addresses collide (their relocation table says what to change). Calls between them become plain calls.
+- Replace a function by its name, not its address: a text file with "library, their name, ours". Skip whole drivers that way (Direct3D, OpenAL) while keeping the object and settings they register.
+- Exceptions (Microsoft C++): unpack the handler's tables (`mov eax, info; jmp __CxxFrameHandler`), run the destructors, call the catch block on the function's own frame, and unwind the host's stack with an exception of your own. Wrap only functions that write to `fs:[0]`. Engines use this for a missing file, not only for disasters.
+- Code that rewrites itself (inner loops kept among the data): read those operands from memory instead of baking them in.
+- Say that you are the plainest processor there is (`cpuid`), and the MMX and 3DNow variants are never called.
+
+## Copy protection
+
+Look before you plan: on a protected disc usually only the small .exe is locked. If it is just a launcher, leave it shut and write your own: it creates memory, log, files and settings, starts the engine, and calls it for each picture. Then also write what else it drew, such as a start menu. If the game itself is inside, stop and talk to the person; do not break it open.
+
+## Known engines
+
+- **Unreal 1** (Harry Potter 1-3, Deus Ex, Rune, Undying, Wheel of Time…): interfaces as Epic published them for UT 432. `appInit(name, line, malloc, log, error, warn, files, config, 1)`, then load the class in `ini:Engine.Engine.GameEngine`, `Init`, `Tick(seconds)`. Settings: of several lines with one key the *last* counts. The command line starts with the program's name. A level name after it opens that level. Log every `UObject::CallFunction` and you can read what the scripts do.
+- **Dynamix/Sierra 3Space** (King's Quest 8): see the worked example.
 
 ## The world around it (`src/runtime`)
 
@@ -53,7 +72,9 @@ If the engine throws models out and loads them again, it notices a new one by it
 
 ## Traps that cost us hours
 
-- A list that is 99 % right hides the one function that is wrong until the third world. Keep a script that walks through all of them.
+- A list that is 99 % right hides the one function that is wrong until the third world. Keep a script that opens every level.
+- A Mac does not tell `CUTSCENES` from `Cutscenes`: deleting one deletes the other. Unpack into an empty folder and compare with the disc afterwards.
+- `exec` in Perl with one argument that has a space in it starts nothing and says nothing.
 - Uninitialised memory was zero on Windows by luck. Fill it with zeros.
 - Two copies of a truth (is the weapon drawn? is the menu open?) will disagree. Ask the game each time.
 - A system service can hang (sound, above all). Do not wait for it forever at the start.

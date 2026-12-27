@@ -18,8 +18,6 @@
 
 https://github.com/user-attachments/assets/f487bd39-a018-4f7a-afe3-5770fe29733e
 
-<p align="center"><sub><a href="../../releases/download/trailer/kq8-trailer-x.mp4">Download the trailer in 1080p</a> (81 MB).</sub></p>
-
 **This project contains no part of the game.** You bring your own copy, and everything is made on your computer from it.
 
 ## Make it yours

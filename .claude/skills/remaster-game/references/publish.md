@@ -32,7 +32,7 @@ ID=$(gh api repos/OWNER/REPO --jq .id)
 gh api --method POST "https://uploads.github.com/user-attachments/assets?name=trailer.mp4&content_type=video%2Fmp4&repository_id=$ID" -H "Content-Type: application/octet-stream" --input trailer.mp4
 ```
 
-Put the address it returns on a line of its own in the README. The limit is 10 MB for a repository on a free plan, 100 MB on a paid one. For 90 seconds: two-pass H.264 at 1280x720, 60 pictures a second, about 760 kbit/s, level 4.0 with 4 reference frames (older phones refuse more), AAC at 96 kbit/s, `+faststart`. Offer the full version as a release download.
+Put the address it returns on a line of its own in the README. The limit is 10 MB for a repository on a free plan, 100 MB on a paid one. For 90 seconds: two-pass H.264 at 1280x720, 60 pictures a second, about 760 kbit/s, level 4.0 with 4 reference frames (older phones refuse more), AAC at 96 kbit/s, `+faststart`. Releases are for versions of the software, not for the video.
 
 ## The page
 

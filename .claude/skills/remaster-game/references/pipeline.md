@@ -52,7 +52,7 @@ Stop for the person only where a stage says **ask**. Show something at every gat
 
 ## 6 · Theirs
 
-- [ ] Their emblem, where the game has a place for one: something that turns, waits or marks. In the game's own light and colours, with depth if it turns, never pasted on
+- [ ] Their emblem, in *one* place, usually the marker of the start menu; everywhere else (loading, options, questions, icon) the game's own art, which is why they are here. It turns, waits or marks. In the game's own light and colours, with depth if it turns, never pasted on
 - [ ] An icon at every size
 
 ## 7 · Ships

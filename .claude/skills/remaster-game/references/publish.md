@@ -23,6 +23,17 @@ An agent is a user as well: `AGENTS.md` says what to run when someone hands over
 - Watch every cut, both sides, at full size, before anyone else does.
 - Quieter than you think. 1080p, 60 pictures a second, H.264, AAC, about a minute.
 
+### Playing it inside a GitHub page
+
+GitHub only shows a player for files on its own attachment server; links to a release or to a file in the repository are removed. Upload from the command line, no browser needed:
+
+```bash
+ID=$(gh api repos/OWNER/REPO --jq .id)
+gh api --method POST "https://uploads.github.com/user-attachments/assets?name=trailer.mp4&content_type=video%2Fmp4&repository_id=$ID" -H "Content-Type: application/octet-stream" --input trailer.mp4
+```
+
+Put the address it returns on a line of its own in the README. The limit is 10 MB for a repository on a free plan, 100 MB on a paid one. For 90 seconds: two-pass H.264 at 1280x720, 60 pictures a second, about 760 kbit/s, level 4.0 with 4 reference frames (older phones refuse more), AAC at 96 kbit/s, `+faststart`. Offer the full version as a release download.
+
 ## The page
 
 The picture first, then one sentence, then how to do it. A link to buy the game at the top. What is new in a table. Honest limits. The long explanations live in `docs/`.

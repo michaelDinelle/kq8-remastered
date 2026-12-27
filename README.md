@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://www.gog.com/en/game/kings_quest_7_8"><img src="https://img.shields.io/badge/Get%20the%20game%20on-GOG-86328a?style=for-the-badge&logo=gogdotcom&logoColor=white" alt="Get the game on GOG"></a>
-  <a href="../../releases/download/trailer/kq8-trailer.mp4"><img src="https://img.shields.io/badge/Watch-the%20trailer-d6a144?style=for-the-badge" alt="Watch the trailer"></a>
+  <a href="../../releases/download/trailer/kq8-trailer-x.mp4"><img src="https://img.shields.io/badge/Watch-the%20trailer-d6a144?style=for-the-badge" alt="Watch the trailer"></a>
 </p>
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-e24d85" alt="MIT license"></a>
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/download/trailer/kq8-trailer.mp4"><img src="media/teaser.webp" width="800" alt="Scenes from the remaster: a beast becomes a unicorn, the Lady of the Lake, a fight in the swamp, the yeti, and a goblin fought by touch on an iPad"></a>
+  <a href="../../releases/download/trailer/kq8-trailer-x.mp4"><img src="media/teaser.webp" width="800" alt="Scenes from the remaster: a beast becomes a unicorn, the Lady of the Lake, a fight in the swamp, the yeti, and a goblin fought by touch on an iPad"></a>
 </p>
 
 **This project contains no part of the game.** You bring your own copy, and everything is made on your computer from it.

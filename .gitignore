@@ -10,3 +10,5 @@
 xcuserdata/
 __pycache__/
 .DS_Store
+.ruff_cache/
+xcshareddata/

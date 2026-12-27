@@ -1,0 +1,5 @@
+line-length = 140
+[format]
+quote-style = "single"
+[lint]
+ignore = ["E401", "E701", "E702", "E731", "E741", "F403", "F405"]

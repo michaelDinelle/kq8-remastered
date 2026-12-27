@@ -1,0 +1,12 @@
+# Everything that is made from your copy of the game stays on your computer.
+/build/
+/King's Quest 8.app/
+/King's Quest 8/
+*.exe
+!/lib/windows/*
+*.vol
+*.dll
+!/lib/windows/SDL3.dll
+xcuserdata/
+__pycache__/
+.DS_Store

@@ -1,0 +1,44 @@
+# The iPad app. "remaster --for ipad" makes the game as a library in build/ipad first; Xcode adds the resources and signs it.
+# KQ8.xcodeproj is made from this file (brew install xcodegen; xcodegen) and kept, so that only those who change it need the tool.
+name: KQ8
+options: {deploymentTarget: {iOS: "16.0"}, createIntermediateGroups: true}
+configFiles: {Debug: ../../build/ipad/you.xcconfig, Release: ../../build/ipad/you.xcconfig}
+targets:
+  KQ8:
+    type: application
+    platform: iOS
+    sources: [main.m, Assets.xcassets, {path: ../../build/ipad/Assets.xcassets, optional: true}]
+    dependencies: [{framework: ../../lib/ios/SDL3.xcframework, embed: true, codeSign: true}]
+    postBuildScripts:
+      - name: The game's files
+        script: for d in "$SRCROOT"/../../build/ipad/resources/*; do rm -rf "$CODESIGNING_FOLDER_PATH/$(basename "$d")"; cp -cR "$d" "$CODESIGNING_FOLDER_PATH/"; done
+        basedOnDependencyAnalysis: false
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "King's Quest 8"
+        CFBundleShortVersionString: "2.0"
+        LSApplicationCategoryType: public.app-category.games
+        GCSupportsGameMode: true
+        UILaunchScreen: {UIColorName: Black}
+        UIStatusBarHidden: true
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
+        UIApplicationSupportsIndirectInputEvents: true
+        UIApplicationSceneManifest: # iOS 27 refuses apps without one; the class is SDL's
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations: {UIWindowSceneSessionRoleApplication: [{UISceneConfigurationName: Default, UISceneDelegateClassName: SDLUIKitSceneDelegate}]}
+        CADisableMinimumFrameDurationOnPhone: true
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_USER_SCRIPT_SANDBOXING: false
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/../../build/ipad
+        OTHER_LDFLAGS: -lkq8 -lc++ -framework OpenGLES -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework UIKit -framework Foundation
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GCC_OPTIMIZATION_LEVEL: 3
+        SUPPORTS_MACCATALYST: false

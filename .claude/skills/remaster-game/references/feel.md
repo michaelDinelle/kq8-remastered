@@ -1,0 +1,55 @@
+# Making it feel good
+
+The rule: **modernise the hands, not the game.** People remember the game through a haze of being twelve. Give them what they remember.
+
+## The order that worked
+
+1. Widescreen, and clean edges.
+2. The keys and the mouse everyone's hands already know. Look with the mouse, move the way you look, a small dot instead of a pointer, a key that brings the pointer back.
+3. Smooth motion for *everything*, or for nothing. A smooth camera over a world that moves 15 times a second looks worse than both being slow.
+4. Forgiveness.
+5. Menus.
+6. Light and shadow the original could do but nobody's computer could.
+7. Touch.
+
+## What people say, and what it meant
+
+| They said | It was |
+|---|---|
+| "movement feels jittery" at a steady 60 | the body moved in steps under a camera that did not |
+| "like a slide show" in first person | the view turned only with the game's own clock |
+| "you have to get it just right" | the thing must be *exactly* under the pointer; let near ones count, nearest to the middle first |
+| "it's hard to do a backflip" | the keys had to come in one order; let any order within a moment count, and remember a press made slightly too early |
+| "I got stuck, and an alarm sounded" | the game refused a key in the middle of an animation; wait for the end and then do it |
+| "the stick feels weird" | its middle moved; a control that stays put can be learned |
+| "his head shakes, only indoors" | a second level of detail with its points in another order |
+| "something flickers over there" | an effect held for one picture of four |
+
+They are nearly always right about *that*, and often not about *what*. Reproduce it in their spot, with their movement.
+
+## Controls
+
+- One source of truth for each state, shared by all views and devices.
+- A key does what it says, both ways: what draws a weapon also puts it away.
+- Anything can be skipped, with any key and with a finger. Show how for a moment.
+- Every menu works completely with the arrows and Enter, with the mouse, and with touch. No dead ends: from everywhere there is a visible way back.
+- Name the key the player has set, not the default.
+- No hidden switches. If it is not in a menu, it will be pressed by accident.
+
+## Touch
+
+Fixed controls in the corners where thumbs rest, shapes instead of words, the same place with and without other bars. Dragging anywhere else looks around. Touching a thing uses it: walk there, then act. Fewer buttons; one big one that does whatever is sensible. Check every screen shape with everything open, and upright too.
+
+## Menus
+
+- Draw them with the game's own letters, stone and gold, cut from the player's copy. They should look as if the original team had had another year.
+- Keep every option they know, and say what each does. Show it: a small film of the real game beside each setting, chosen like a trailer, not taken at the starting point.
+- Offer mock-ups before you build, and more than one.
+
+## Look
+
+Try the original's own switches first: dynamic light and shadows were often made, and then left off because no computer of the day could carry them. Fix their speed before inventing new ones. Darkness is a mood, not a defect. Leave the models alone unless they ask.
+
+## Tell them
+
+What changed, in their words. What you did not test. When something you changed goes beyond control into difficulty, say it in its own sentence.

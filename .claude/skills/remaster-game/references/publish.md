@@ -1,0 +1,28 @@
+# Publishing it
+
+## What may be in the repository
+
+Your own code, your own art, free libraries with their licences. **Not**: the game's files, code translated from them, films, sounds, fonts, icons or textures from it, or sentences copied from its manual, not even reworded ones. Check the *history* as well: an icon removed today is still in yesterday's commit. Start a clean history if in doubt.
+
+Everything else is made on the player's computer from the copy they own. Compare a checksum of the program first, and say kindly what to do when it is another version. Screenshots and a trailer are customary, not a right: keep them few, credit the owner, take them down if asked. Say that you are not affiliated. You are not a lawyer, so tell the person that too.
+
+## One command
+
+`./remaster INSTALLER` and a finished app. Dropping the installer on a file does the same. It finds the installer by itself in the usual places, offers to install missing free tools, says in one line what it is doing and how long it took, and does only what changed the next time. Errors name the next step.
+
+An agent is a user as well: `AGENTS.md` says what to run when someone hands over an installer, and how to check the result.
+
+**Prove it.** Copy the repository to an empty folder, give it nothing but the installer, and let the finished game play itself: new game, walk, save, load. Do it again on every system you name on the page. Name only what you have seen work.
+
+## The trailer
+
+- Tell one small story with the *game's own* scenes, voices and music. No text, no beats, no effects of yours: they read as advertising.
+- Open on the best second you have, not on a logo or a menu. Show the modern version first, the old one for a moment beside it.
+- Play like a person. No running against walls, no stumbling, no swinging at air, no cheating that shows. Write checks for these and let the edit refuse to build when one fails.
+- Whole sentences: never cut inside a phrase, leave a breath between two speakers. One piece of music carries the film and steps back for voices.
+- Watch every cut, both sides, at full size, before anyone else does.
+- Quieter than you think. 1080p, 60 pictures a second, H.264, AAC, about a minute.
+
+## The page
+
+The picture first, then one sentence, then how to do it. A link to buy the game at the top. What is new in a table. Honest limits. The long explanations live in `docs/`.

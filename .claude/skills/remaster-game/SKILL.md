@@ -1,0 +1,56 @@
+---
+name: remaster-game
+description: Turns an old PC game that someone legitimately owns (a GOG installer, a CD, an installed folder) into a native, modern version for Mac, iPad and Windows without an emulator or Wine, and then makes it feel good to play today - widescreen, smooth motion, mouse look, new menus, touch controls, bug fixes, a trailer, and a publishable repository without any of the game's files. Use it whenever someone wants to run, port, recompile, decompile, remaster, modernise or mod an old game, says "get this game working on my Mac", drops an old installer or .exe on you, asks for WASD or 16:9 or 60 fps in a classic, or wants an old game on a phone or tablet, even if they never say "remaster".
+---
+
+# Remaster an old game
+
+The result is the *original game*, running as a native program and feeling the way people remember it rather than the way it was. The game's own code keeps making every decision; what is modern lives around it.
+
+King's Quest: Mask of Eternity, in the repository this skill came with, is a complete worked example. When a step below names a file such as `tools/recomp.py`, it means that one: read it before writing your own, and take what fits.
+
+## Before anything else
+
+- **Whose copy is it?** Work from the files the person brings. Never download the game, never put its files, its translated code or its artwork in a repository, and never offer to share the finished app.
+- **Stay in the folder you were given.** Do not go looking through their other projects or accounts for something that seems related. If you find such a thing, ask first.
+- **Say what you will do, then do it.** Ask only about what is theirs to decide: taste, money, publishing, passwords, anything that leaves the computer.
+- **Version control from the first day it runs.** Commit each change alone, with a tag for every state they called good. People get bolder with ideas when nothing can be lost.
+
+## The road
+
+1. **Look.** Unpack the installer, list the programs and libraries, find out which processor, which graphics interface (software, DirectDraw, Glide, Direct3D, OpenGL), which sound and film formats. Look for symbols, debug strings and scripts: many games of the nineties are half data, and their consoles are still there.
+2. **Choose the way in.** Take the first that holds:
+   - the engine has a good open-source replacement (ScummVM, ioquake3, OpenMW…): use it and go straight to step 5;
+   - the source was released: port it;
+   - otherwise translate the program itself. Read [references/native.md](references/native.md).
+3. **First picture.** Aim for the title screen, however ugly, then a menu, then the world. Every step shows the next missing piece, so do not write what has not been asked for yet.
+4. **Make it right.** Compare with the original until pictures, speed and sound match. Do not improve anything yet: you cannot tell a feature from a bug before this point.
+5. **Make it feel good.** Read [references/feel.md](references/feel.md). This is where most of the work and nearly all of the joy is.
+6. **Bring it to other devices**: see the end of [references/native.md](references/native.md).
+7. **Make it last.** A crash report that explains itself, a self-contained app, saved games outside of it, one command that builds everything. Then, if they want to publish: [references/publish.md](references/publish.md).
+
+Give them something to play as early as step 3 and after every improvement. An hour of their playing finds more than a day of your measuring.
+
+## How to test without driving anyone mad
+
+You will start the game hundreds of times. Prepare for that once:
+
+- **Unseen and silent.** No window, no sound, not in the Dock. Draw into a canvas of your own instead of the hidden window: such a window may have no picture at all.
+- **Two at a time at most**, each on its own copy of the game's folder, and never near the person's saved games. Check that they are not playing before you replace the app.
+- **Scripted input** from a text file with times ("walk, jump, open the menu, take a picture, quit"), read by the game itself. See `script_input()` in `src/runtime/user.cpp` and `tests/play.py`.
+- **Put the character where you need it.** Old engines have a console or a function that moves people and changes worlds; find it early.
+- **Look at the pictures you take.** Not at the numbers about them: at them. A scrambled film has a perfectly good average brightness.
+- **Give every script a limit** for time and memory. One runaway decoder can take the whole computer with it.
+
+A measurement says what changed; only a person says whether it is good. When theirs and yours disagree, theirs is right and your measurement is measuring something else. If they say "it stutters" and you see 60 pictures a second, find out what *does* move only fifteen times.
+
+## When something is wrong
+
+1. Get it to happen on purpose first. If you cannot, build the recorder that will catch it next time (what was going on, where, the last keys, the functions that were running) rather than changing things in hope.
+2. Find out whose it is. Many "bugs of the original" are your own replacement being quicker, tidier or stricter than Windows was: memory handed out again too soon, a wait that no longer waits, a file opened as text.
+3. Fix it where it comes from, for every place it can happen, not only where they saw it. Then go back to exactly where they stood and look again.
+4. Say plainly what you found, including when it was your own doing, and what you could not test.
+
+## What must stay
+
+Puzzles, distances, damage, the time it takes to land, the order of things. If a change makes the game *easier* and not merely easier *to control*, it is a decision for the person, not a detail for a table: ask, and make it easy to say no. Offer the original look and pace as a setting. Remove what nobody will find or would hit by accident.

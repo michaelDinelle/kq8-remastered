@@ -1,0 +1,3 @@
+#!/bin/sh
+# See remaster.py. The installer can be dragged into the terminal after this name.
+exec python3 "$(dirname "$0")/remaster.py" "$@"

@@ -1,0 +1,59 @@
+# From an old .exe to a native program
+
+Contents: how it works · the translator · the world around it · graphics · sound and films · memory · other devices · traps
+
+## How it works
+
+Static recompilation: read the program's machine code once, write the same steps as C++, and compile that for any processor. The game's logic stays exact, bug for bug. Around it you write what Windows used to provide, and only the parts this game calls.
+
+It beats an emulator in speed and in what you can change, and beats a decompilation in time: hours instead of years. In exchange the translated code is unreadable, belongs to the game's owner, and must be made anew on each player's computer.
+
+## The translator (`tools/recomp.py`)
+
+- Disassemble with capstone, read the file with pefile. Follow calls and jumps from the entry point, then from every pointer in the data that lands in code.
+- One C++ function for each original one, with the registers in a structure and the flags computed only where something reads them. Work out which flags and registers are alive: it is worth a factor of several in speed.
+- Jump tables, functions that change the stack, exceptions, and the 80-bit floating point stack need care. Keep x87 results in `double`; compile with `-fwrapv -fno-strict-aliasing -ffp-contract=off`.
+- Calls through pointers go through a table from address to function, and an unknown address stops the program with a message that says where from.
+- Replacements and hooks are lists at the top of the translator: "this function is mine", "call me before that one". Keep them few and say why for each.
+- Write several files of similar size, so that they compile side by side.
+
+Memory: reserve the game's 4 GB in one piece at a fixed address, so that every access is `base + address`. Leave the first 64 KB unreadable: null pointers then stop where they happen. Choose the address per system (`cpu.h`): Windows hands out low addresses at random, iPads give an app less room.
+
+## The world around it (`src/runtime`)
+
+Write each function when the game first asks for it; print its name and stop until then. SDL carries windows, input, sound and controllers on every system. Things that differ from what you expect:
+
+- Files: names with any capitals, backslashes, drive letters, and "text" files whose line ends are the game's business. Open everything as bytes.
+- Threads: let only one run the game's code at a time, and hand over only where Windows could have. Races that never happened in 1998 will happen now.
+- Time: games of that age ask for the time in a tight loop, or draw after each small file they read. Do not let them wait for the screen each time.
+- Protection and disc checks: with a GOG copy they are already gone. If not, stop and talk to the person.
+
+## Graphics
+
+- Glide and early Direct3D are a short list of states. Log every distinct combination in one picture, and support those.
+- Draw into a canvas of twice the window's size and scale down; then put menus and pointers on top at full sharpness.
+- Widescreen: change the game's own lens, not the picture. Then look for everything that was glued to the 4:3 edges: bars, pointers, fades, things that appear at the border, corners that nobody clears.
+- Smooth motion: the world usually moves 15 to 30 times a second. Keep that clock, remember the last two states, and draw in between (`src/remaster/smooth.cpp`): positions, turns, and the shape of every body. Match points by which one they are, not by order. Leave out what jumps.
+- Effects that work per step will strobe if you compute them once per step but draw four times. Hold their result.
+
+## Sound and films
+
+Resample with a proper filter: straight lines between samples of 22 kHz speech sound like tin. Old films (Indeo, Cinepak, Smacker) go through ffmpeg once, on the player's computer, to H.264 that every system plays by itself. Read the rows of a decoder as it stores them; it may be wrong about their length.
+
+## Memory
+
+If the engine throws models out and loads them again, it notices a new one by its address. Give freed addresses back as late as you can, and throw out much later than it wanted: there is room now.
+
+## Other devices
+
+- **iPad, iPhone**: the same sources as a library in a small Xcode project; OpenGL ES 3; memory for the game is smaller; the app may be put to sleep at any moment, so stop drawing at once. Films must be skippable by touch. A simulator draws slowly: judge speed only on a real device.
+- **Windows**: zig compiles for it from anywhere. Put what differs in one file per system (`platform_*.cpp`, `film_*`). Wine is a fair test, not a proof; say so.
+- **Intel Macs**: a second pass of the compiler, and Rosetta to test it.
+- One set of sources for all of them. What a finger or a key does is decided in one place, so that no device falls behind.
+
+## Traps that cost us hours
+
+- A list that is 99 % right hides the one function that is wrong until the third world. Keep a script that walks through all of them.
+- Uninitialised memory was zero on Windows by luck. Fill it with zeros.
+- Two copies of a truth (is the weapon drawn? is the menu open?) will disagree. Ask the game each time.
+- A system service can hang (sound, above all). Do not wait for it forever at the start.

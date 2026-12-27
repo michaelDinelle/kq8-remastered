@@ -26,6 +26,9 @@ The rule: **modernise the hands, not the game.** People remember the game throug
 | "something flickers over there" | an effect held for one picture of four |
 | "things clip when I walk, like the ivy" | the camera had no body: let a box, not a line, find its way, and let whatever comes too near the eye melt away. Not in scenes; those have close-ups |
 | "the camera is mushy" | it followed the hand an eighth of a second later. Look for smoothing in the mouse *and* in the camera; old smoothing also makes the speed depend on the frame rate |
+| "the camera snaps", "the view isn't stable" | removing that smoothing also removed it from the game's *own* wishes (tilt while walking, after a jump): keep the hand direct and those soft. Near walls look a moment ahead, along the turn and the walk, and come closer in time. Never change the lens while someone looks through it: only at a cut, and not for a remark in passing |
+| "the water runs too fast" | something is counted in pictures. Film the same seconds at 30 and at 120 pictures a second with a fixed clock and compare: textures, particles, everything that turns. Give what has no pace of its own the pace of its neighbours |
+| "the music sounds like two things at once" | it is: your new menu plays over a level with music of its own. Log every piece that starts, and take the piece the game's *code* plays there, not the file with the likeliest name. Compare a recording with the file on the disc |
 | "the skip button does nothing" | pressed and let go between two pictures. A tap must last about a tenth of a second |
 | "it looks blurry" | menus painted into the small picture of the world and stretched with it. Paint them onto the window itself |
 | "the menu is laggy" | measure where it goes. Make the drawing faster; never quietly replace it with less, they notice and mind |

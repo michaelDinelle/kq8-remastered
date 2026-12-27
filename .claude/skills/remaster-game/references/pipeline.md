@@ -12,7 +12,7 @@ Stop for the person only where a stage says **ask**. Show something at every gat
 - [ ] Sound, music, speech and films, each once: played, stopped, and *not* still playing in the next place
 - [ ] **Every level opens and closes** by script; look at the sheet of pictures
 - [ ] New game → play → save → quit → load → the same place, the same things in the pockets
-- [ ] Speed is right at 30, 60 and 120 pictures a second, and the frame time has no spikes
+- [ ] Speed is right at 30, 60 and 120 pictures a second, and the time between pictures is *even* in a real window, on a 60, a 120 and a 240 Hz screen
 
 ## 2 · Looks right on today's screens
 
@@ -30,7 +30,7 @@ Stop for the person only where a stage says **ask**. Show something at every gat
 - [ ] WASD *and* arrows, mouse look, no two fingers needed for what one does ([feel.md](feel.md))
 - [ ] Forgiving: near counts, early counts, any order counts. Difficulty, damage, distances unchanged
 - [ ] A game controller: sticks, buttons, triggers, unplugged and plugged in again
-- [ ] Every scene and film can be skipped with any obvious key, a button and a finger, and says so for a moment
+- [ ] Every scene and film can be skipped with any obvious key, a button and a finger, says so for a moment, and leads straight to the next place: no loading screen
 - [ ] Pausing when the window loses the player; letting go of the mouse then and in every menu
 - [ ] ▸ Play for half an hour like a person: explore, fight, solve, die, come back. Write down what annoys. Fix it. Again
 
@@ -38,7 +38,7 @@ Stop for the person only where a stage says **ask**. Show something at every gat
 
 - [ ] Start, pause, load, save, options, credits: one family, in the game's own letters and materials, filling the screen
 - [ ] Continue comes first when there is something to continue. Saves have a picture, a place and a time
-- [ ] Options in groups with a word and a live picture for each: picture, view, sound, controls (keys that can be changed), language, the original look
+- [ ] Options in groups, and for each a true word and a live picture of *what it changes*, never its list of choices again: picture, view, sound, controls (keys that can be changed), language, the original look
 - [ ] Complete with arrows and Enter, with the mouse, with a controller, with a finger. Back is always visible
 - [ ] The game's own messages, tips and prompts match, and name the keys as they are now
 
@@ -47,13 +47,13 @@ Stop for the person only where a stage says **ask**. Show something at every gat
 - [ ] One self-contained app: no other installation, any folder, any newer system down to the oldest that is reasonable; Intel as well
 - [ ] Saves and settings in the player's own folder, never in the app; a new version finds them
 - [ ] A log of this session and the last, and a report when it crashes that says where and what was going on
-- [ ] iPad and iPhone: fixed controls, skip, saves in the Files app, the app put to sleep and woken, every shape of screen with everything open. **Ask** before installing on their device; never while they play
+- [ ] iPad and iPhone: one swipe leaves, fixed controls where thumbs rest, buttons only when they do something, skip, saves in the Files app, the app put to sleep and woken, every shape of screen with everything open. **Ask** before installing on their device; never while they play
 - [ ] Windows, if the libraries allow it. Say what was only tried in Wine
 
 ## 6 · Theirs
 
 - [ ] Their emblem, in *one* place, usually the marker of the start menu; everywhere else (loading, options, questions, icon) the game's own art, which is why they are here. It turns, waits or marks. In the game's own light and colours, with depth if it turns, never pasted on
-- [ ] An icon at every size
+- [ ] **The game's own icon, as sharp as today's.** People know it, and anything new looks invented. Look for a large picture of the same thing first (box, manual, start screen, textures, other sizes inside the .ico and .exe). If there is only the old small one, restore it on the player's computer as a painter would: enlarge along the strokes, take out the single stray points, then draw again by hand what the eye goes to (eyes, mouth, edges, letters). Plain enlargement looks like fog. 1024 points, and looked at in 1024, 180 and 64 beside the original
 
 ## 7 · Ships
 

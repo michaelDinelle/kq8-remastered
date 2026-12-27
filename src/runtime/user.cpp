@@ -707,8 +707,7 @@ void video_open() {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     if (PAD)
         SDL_AddEventWatch(on_sleep, nullptr),
-            SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR,
-                        "2"); // a swipe on the lower bar does not leave the game at once
+            SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "1"); // hidden, and one swipe leaves; "2" would ask for two
     SDL_Rect r{0, 0, 1280, 720};
     SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &r);
     int wh = SDL_min(r.h * 85 / 100, r.w * 85 / 100 * 9 / 16), ww = wh * 16 / 9;

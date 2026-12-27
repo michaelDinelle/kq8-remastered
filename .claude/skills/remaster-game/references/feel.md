@@ -24,7 +24,7 @@ The rule: **modernise the hands, not the game.** People remember the game throug
 | "the stick feels weird" | its middle moved; a control that stays put can be learned |
 | "his head shakes, only indoors" | a second level of detail with its points in another order |
 | "something flickers over there" | an effect held for one picture of four |
-| "things clip when I walk, like the ivy" | the camera had no body: let a box, not a line, find its way, and let whatever comes too near the eye melt away. Not in scenes; those have close-ups |
+| "things clip when I walk, like the ivy" | the camera had no body: let a box, not a line, find its way, and let whatever comes too near the eye fade like glass: depth first, then blended. A pattern of dots looks like a fault where edges are not smoothed. Not in scenes; those have close-ups |
 | "the camera is mushy" | it followed the hand an eighth of a second later. Look for smoothing in the mouse *and* in the camera; old smoothing also makes the speed depend on the frame rate |
 | "the camera snaps", "the view isn't stable" | removing that smoothing also removed it from the game's *own* wishes (tilt while walking, after a jump): keep the hand direct and those soft. Near walls look a moment ahead, along the turn and the walk, and come closer in time. Never change the lens while someone looks through it: only at a cut, and not for a remark in passing |
 | "the water runs too fast" | something is counted in pictures. Film the same seconds at 30 and at 120 pictures a second with a fixed clock and compare: textures, particles, everything that turns. Give what has no pace of its own the pace of its neighbours |
@@ -33,6 +33,14 @@ The rule: **modernise the hands, not the game.** People remember the game throug
 | "the skip button does nothing" | pressed and let go between two pictures. A tap must last about a tenth of a second |
 | "it looks blurry" | menus painted into the small picture of the world and stretched with it. Paint them onto the window itself |
 | "the menu is laggy" | measure where it goes. Make the drawing faster; never quietly replace it with less, they notice and mind |
+
+| "a micro stutter, I don't know if it's real" | it was: a screen of 240 Hz, and a game that reached 114. Above 180 Hz wait for every second beat, and smooth the length of the step you hand to the engine. Measure the *spread* between pictures in a real window, not the average |
+| "skipping a scene shows a loading screen" | the scene ended by loading the next one. Treat it as a cut in a film: hold the last picture, dark, run ahead unseen and silent, open on the next place |
+| "it's hard to close the app" | full screen games on an iPad ask for two swipes by default. Ask for one: hide the bar, defer nothing (SDL: `SDL_HINT_IOS_HIDE_HOME_INDICATOR` = "1", not "2") |
+| "it's hard on my thumb" | the stick sat in the very corner. Its middle belongs near three quarters of the height on a tablet, where a thumb rests while the hand holds the thing |
+| "that button does nothing" | it was there before it had anything to do. Show a button when it is useful, with its number on it, and then hide the game's own counter of the same thing |
+| "jump looks like a spell" | a sign borrowed from the game that means something else there. A sign shows what happens: an arrow leaving the ground |
+| "a list within the list makes no sense" | the card beside a setting repeated its choices. It must *show the effect* |
 
 They are nearly always right about *that*, and often not about *what*. Reproduce it in their spot, with their movement.
 
@@ -47,12 +55,18 @@ They are nearly always right about *that*, and often not about *what*. Reproduce
 
 ## Touch
 
-Fixed controls in the corners where thumbs rest, shapes instead of words, the same place with and without other bars. Dragging anywhere else looks around. Touching a thing uses it: walk there, then act. Fewer buttons; one big one that does whatever is sensible. Check every screen shape with everything open, and upright too.
+Fixed controls in the corners where thumbs rest, shapes instead of words, the same place with and without other bars. Dragging anywhere else looks around. Touching a thing uses it: walk there, then act. Fewer buttons; one big one that does whatever is sensible. Check every screen shape with everything open, and upright too: give the player one of *everything* the game counts, all at once, and see what lies under a thumb or under another counter.
+
+The stick is analog: it points where Harry or Connor goes, all the way round, and with one thumb alone the camera follows the turn, so that a long walk needs one hand.
 
 ## Menus
 
 - Draw them with the game's own letters, stone and gold, cut from the player's copy. They should look as if the original team had had another year.
 - Keep every option they know, and say what each does. Show it: a small film of the real game beside each setting, chosen like a trailer, not taken at the starting point.
+- What each says must be *true*: read in the code what a setting changes. "How hard creatures hit" was a guess, and wrong.
+- Settings that cannot be filmed are shown another way: the live world in a small window for the lens and the light, bars that move with the music, a creature that calls at the chosen loudness, a line of subtitles, the key lighting up.
+- Pages, groups, a list on the left and a card on the right hold any number of settings. Arrows reach everything, also back and the pages; the game's own small sounds for moving and choosing; a finger drags a list and chooses on release.
+- The second game deserves the menus of the first. Put pictures of both side by side before you call it done.
 - Offer mock-ups before you build, and more than one.
 
 ## Look

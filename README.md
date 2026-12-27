@@ -8,12 +8,12 @@
 </p>
 
 <p align="center">
-  <a href="https://www.gog.com/en/game/kings_quest_7_8"><img src="https://img.shields.io/badge/Get%20the%20game%20on-GOG-86328a?style=for-the-badge&logo=gogdotcom&logoColor=white" alt="Get the game on GOG"></a>
+  <a href="https://www.gog.com/en/game/kings_quest_7_8"><img src="media/badges/gog.svg" alt="Get the game on GOG"></a>
 </p>
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-e24d85" alt="MIT license"></a>
-  <a href="https://x.com/michaeldinelle"><img src="https://img.shields.io/badge/follow-%40michaeldinelle-000?logo=x" alt="Follow @michaeldinelle on X"></a>
-  <a href="https://ko-fi.com/michaeldinelle"><img src="https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
+  <a href="LICENSE"><img src="media/badges/license.svg" alt="MIT license"></a>
+  <a href="https://x.com/michaeldinelle"><img src="media/badges/x.svg" alt="Follow @michaeldinelle on X"></a>
+  <a href="https://ko-fi.com/michaeldinelle"><img src="media/badges/kofi.svg" alt="Support on Ko-fi"></a>
 </p>
 
 https://github.com/user-attachments/assets/f487bd39-a018-4f7a-afe3-5770fe29733e

@@ -40,4 +40,4 @@ Put the address it returns on a line of its own in the README. The limit is 10 M
 
 ## The page
 
-The picture first, then one sentence, then how to do it. A link to buy the game at the top. What is new in a table. Honest limits. The long explanations live in `docs/`.
+The picture first, then one sentence, then how to do it. A link to buy the game at the top. What is new in a table. Honest limits. The long explanations live in `docs/`. The first picture has to explain itself: the same moment then and now, both sides labelled, with a person in it and something happening; two views of a wall say nothing. Then cut the text by half, and fold the key table away.

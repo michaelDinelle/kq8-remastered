@@ -59,6 +59,7 @@ void smooth_vertex(u32 packed, u32 point, u32 normal);
 void even_step(u32 obj, u32 step);
 bool flipping();
 bool no_stagger(u32 obj);
+void scene_move(u32 obj, u32 argv);
 u32 picked(u32 obj);
 void melee_target(u32 who);
 double pick_y(double y);

@@ -1,6 +1,6 @@
 ---
 name: remaster-game
-description: Turns an old PC game that someone legitimately owns (a GOG installer, a CD, an installed folder) into a native, modern version for Mac, iPad and Windows without an emulator or Wine, and then makes it feel good to play today - widescreen, smooth motion, mouse look, new menus, touch controls, bug fixes, a trailer, and a publishable repository without any of the game's files. Use it whenever someone wants to run, port, recompile, decompile, remaster, modernise or mod an old game, says "get this game working on my Mac", drops an old installer or .exe on you, asks for WASD or 16:9 or 60 fps in a classic, or wants an old game on a phone or tablet, even if they never say "remaster".
+description: Turns an old PC game that someone legitimately owns (a GOG installer, a CD, an installed folder) into a native, modern version for Mac, iPad and Windows without an emulator or Wine, and then makes it feel good to play today - widescreen, smooth motion, mouse look, new menus, touch controls, bug fixes, and a publishable repository without any of the game's files. Use it whenever someone wants to run, port, recompile, decompile, remaster, modernise or mod an old game, says "get this game working on my Mac", drops an old installer or .exe on you, asks for WASD or 16:9 or 60 fps in a classic, or wants an old game on a phone or tablet, even if they never say "remaster".
 ---
 
 # Remaster an old game
@@ -11,7 +11,7 @@ King's Quest: Mask of Eternity, in the repository this skill came with, is a com
 
 ## What "remaster this" means
 
-All of it. Runs, looks, feels, menus, every device, their emblem, one command, the film. Nobody will list these for you, and they should not have to: [references/pipeline.md](references/pipeline.md) is the list, in order, with how to know that each part is done. Copy it into the project at the start and work through it without waiting to be asked for the next piece. Stop only where it says **ask**.
+All of it. Runs, looks, feels, menus, every device, their emblem, one command, the page. Nobody will list these for you, and they should not have to: [references/pipeline.md](references/pipeline.md) is the list, in order, with how to know that each part is done. Copy it into the project at the start and work through it without waiting to be asked for the next piece. Stop only where it says **ask**.
 
 If they want less ("just get it running"), do less. If they add wishes, those go in front.
 
@@ -35,7 +35,7 @@ The short version of the pipeline:
 4. **Make it right.** Compare with the original until pictures, speed and sound match. Do not improve anything yet: you cannot tell a feature from a bug before this point.
 5. **Make it feel good.** Read [references/feel.md](references/feel.md). This is where most of the work and nearly all of the joy is.
 6. **Bring it to other devices**: see the end of [references/native.md](references/native.md).
-7. **Make it last, and ship it.** A crash report that explains itself, a self-contained app, saved games outside of it, one command that builds everything, the page and the film: [references/publish.md](references/publish.md). Making something public is their decision each time.
+7. **Make it last, and ship it.** A crash report that explains itself, a self-contained app, saved games outside of it, one command that builds everything, the page with its then-and-now: [references/publish.md](references/publish.md). Making something public is their decision each time.
 
 Give them something to play as early as step 3 and after every improvement. An hour of their playing finds more than a day of your measuring.
 

@@ -19,6 +19,7 @@ Stop for the person only where a stage says **ask**. Show something at every gat
 - [ ] Fills any window: 16:9, 16:10, 21:9, 4:3, a phone, upright. More world at the sides, nothing stretched, nothing cut
 - [ ] As sharp as the screen, edges smoothed; letters and icons at a size one can read from the sofa, not shrunk by the resolution
 - [ ] Everything that was glued to 4:3: bars, pointers, fades, loading screens, film borders, credits, menu backgrounds, corners nobody clears
+- [ ] Who waits beside the picture? Scenes park actors just outside a 4:3 frame. List every script that places somebody while a scene runs, and calculate the angle to each of its cameras: whoever stands between the old edge and the new one is seen. Hide them with the game's own switch, and play the scene to its end, watched and skipped
 - [ ] Things that wait just outside the old picture do not pop in at the new edge
 - [ ] Everything moves as smoothly as the camera does: bodies, particles, moving platforms, first person hands
 - [ ] A comfortable angle of view, and a slider for it
@@ -58,9 +59,9 @@ Stop for the person only where a stage says **ask**. Show something at every gat
 ## 7 · Ships
 
 - [ ] One command makes it all from their copy; proven from an empty folder ([publish.md](publish.md))
-- [ ] A page with the film, pictures, how to, honest limits; links to where the game is sold and to them
-- [ ] ▸ The film: one minute, a story, both devices, the then-and-now
-- [ ] Versions of it for each place (X, YouTube, a GitHub page), a thumbnail, and words to post
+- [ ] The page, in the shape every remaster has: then and now, how to, what is new, six pictures, honest limits; links to where the game is sold and to them
+- [ ] ▸ Then and now: the same instant twice, labelled, moving, with a point to it
+- [ ] If they want to post it: one or two clips of a few seconds as MP4, and words
 - [ ] No game files, names, keys or addresses in the history. **Ask** before anything becomes public, and say what could go wrong with the owner of the game *before* it does
 
 ## 8 · Leaves the place clean

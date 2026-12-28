@@ -32,6 +32,7 @@ PATCHES[0x41C09F] = 'even_step(esi,ecx);'  # an animated object's step for this 
 PATCHES[0x45A668] = 'F32(esi+0x18)=0;'  # no frame limit, in the menus either: the screen sets the pace
 PATCHES[0x471AA6] = 'if(flipping())edi=M32(0x5b7748);'  # which jump: as if Connor were walking backwards
 PATCHES[0x43891E] = SYNC + 'if(esi&&no_stagger(M32(ebp-0x10)))esi=0;'  # running into something: no stumble that takes control away
+PATCHES[0x441572] = SYNC + 'if(eax)scene_move(eax,M32(ebp+0x14));'  # a script puts someone somewhere
 PATCHES[0x4B8C09] = (
     'if(eax)eax=lights_changed(M32(ebx+0x74));'  # dynamic lighting: send every texture again only when a light changed, not for each picture
 )

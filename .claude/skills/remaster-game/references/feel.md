@@ -35,6 +35,7 @@ The rule: **modernise the hands, not the game.** People remember the game throug
 | "the menu is laggy" | measure where it goes. Make the drawing faster; never quietly replace it with less, they notice and mind |
 
 | "a micro stutter, I don't know if it's real" | it was: a screen of 240 Hz, and a game that reached 114. Above 180 Hz wait for every second beat, and smooth the length of the step you hand to the engine. Measure the *spread* between pictures in a real window, not the average |
+| "there is a second one of him at the edge" | the scene plays with a double inside the hero's animation, and the real one is parked where a 4:3 picture did not look. See "Who waits beside the picture" in the pipeline |
 | "skipping a scene shows a loading screen" | the scene ended by loading the next one. Treat it as a cut in a film: hold the last picture, dark, run ahead unseen and silent, open on the next place |
 | "it's hard to close the app" | full screen games on an iPad ask for two swipes by default. Ask for one: hide the bar, defer nothing (SDL: `SDL_HINT_IOS_HIDE_HOME_INDICATOR` = "1", not "2") |
 | "it's hard on my thumb" | the stick sat in the very corner. Its middle belongs near three quarters of the height on a tablet, where a thumb rests while the hand holds the thing |
@@ -62,7 +63,7 @@ The stick is analog: it points where Harry or Connor goes, all the way round, an
 ## Menus
 
 - Draw them with the game's own letters, stone and gold, cut from the player's copy. They should look as if the original team had had another year.
-- Keep every option they know, and say what each does. Show it: a small film of the real game beside each setting, chosen like a trailer, not taken at the starting point.
+- Keep every option they know, and say what each does. Show it: a small film of the real game beside each setting, chosen for effect, not taken at the starting point.
 - What each says must be *true*: read in the code what a setting changes. "How hard creatures hit" was a guess, and wrong.
 - Settings that cannot be filmed are shown another way: the live world in a small window for the lens and the light, bars that move with the music, a creature that calls at the chosen loudness, a line of subtitles, the key lighting up.
 - Pages, groups, a list on the left and a card on the right hold any number of settings. Arrows reach everything, also back and the pages; the game's own small sounds for moving and choosing; a finger drags a list and chooses on release.

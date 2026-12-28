@@ -4,7 +4,7 @@
 
 Your own code, your own art, free libraries with their licences. **Not**: the game's files, code translated from them, films, sounds, fonts, icons or textures from it, or sentences copied from its manual, not even reworded ones. The finished app holds the game: put `*.app` and every file type of the game into `.gitignore` *before* the first commit, because one `git add -A` is enough. Check the *history* as well: an icon removed today is still in yesterday's commit. Start a clean history if in doubt.
 
-Everything else is made on the player's computer from the copy they own. Compare a checksum of the program first, and say kindly what to do when it is another version. Screenshots and a trailer are customary, not a right: keep them few, credit the owner, take them down if asked. Say that you are not affiliated. You are not a lawyer, so tell the person that too.
+Everything else is made on the player's computer from the copy they own. Compare a checksum of the program first, and say kindly what to do when it is another version. Screenshots are customary, not a right: keep them few, credit the owner, take them down if asked. Say that you are not affiliated. You are not a lawyer, so tell the person that too.
 
 ## One command
 
@@ -16,28 +16,49 @@ An agent is a user as well: `AGENTS.md` says what to run when someone hands over
 
 **Prove it.** Copy the repository to an empty folder, give it nothing but the installer, and let the finished game play itself: new game, walk, save, load. Do it again on every system you name on the page. Name only what you have seen work.
 
-## The trailer
+## The page
 
-- Tell one small story with the *game's own* scenes, voices and music. No text, no beats, no effects of yours: they read as advertising.
-- Open on the best second you have, not on a logo or a menu. Show the modern version first, the old one for a moment beside it.
-- Film with a clock of your own: every picture lasts exactly a sixtieth of a second, however long it takes to draw, and the sound is mixed for the same span. Then every take can be repeated to the frame, in better quality than the screen has. It also lets two devices play the same move, so that the film can cut from one to the other in mid-flight.
-- Go to places as the story does. A map opened by itself may show the end of the game, with the wrong clothes on.
-- Play like a person. No running against walls, no stumbling, no swinging at air, no cheating that shows. Write checks for these and let the edit refuse to build when one fails.
-- Whole sentences: never cut inside a phrase, leave a breath between two speakers. One piece of music carries the film and steps back for voices.
-- Watch every cut, both sides, at full size, before anyone else does.
-- Quieter than you think. 1080p, 60 pictures a second, H.264, AAC, about a minute.
+Every remaster gets the same page, so that they look like one family. Copy the README of this repository and change what is in it. Under 800 words, in this order:
 
-### Playing it inside a GitHub page
+1. **Title**, one sentence (what it is, where it runs, "No emulator"), badges; a button to the shop if the game is still sold.
+2. **Then and now**, moving, without sound: the picture below.
+3. **"No part of the game is in here."**
+4. **Make it yours**: numbered steps, how long it takes, one line for agents, one for the iPad.
+5. **What is new**: a table, then and now, five rows. What was left alone, what is kinder than it was, how to get the old look back.
+6. **The grid**: six pictures, below.
+7. **Something of its own**, if there is one, such as a new character; a clip of a few seconds may go here.
+8. **Controls**, folded away in `<details>`.
+9. **Good to know**: each system with how it was tested, what was not tried, where to report trouble. Then links to `docs/how-it-works.md` and this skill.
+10. **Fair and square**: whose game it is, not affiliated, do not pass the app on, licences, how the owner can reach you.
+
+No trailer. It is the part an owner minds most (their music, their voices), it takes longest to make, and a picture that moves by itself says it faster. Make one only when asked, and keep it off the page.
+
+### Then and now
+
+The same instant of the game twice, side by side: on the left the original in its own shape, on the right the remaster, both labelled in the corner ("1998", "Now"), a thin gold line between them. It has to explain itself to someone who scrolls past.
+
+- Somebody does something in it, and it has a point: a beast becomes a unicorn, a rival says the best line. Two views of a wall say nothing.
+- Truly the same instant. Film both looks from one run while the game's clock waits (`film` in `src/remaster/preview.cpp`, used by `tools/previews.py`), or play the same script twice with a fixed clock.
+- One shot of three to five seconds, no cut, ending on the point and before the next subtitle. It goes round for ever.
+- Whatever you do to the light, do to both sides alike. Keep black black.
+- `scripts/then_and_now.py` puts it together, so that every page has the same one: 1352 x 432, animated WebP, under 2 MB, shown at `width="860"`. The alternative text says what happens on both sides.
+- Look at the edges. A wide picture shows what the makers hid beside a narrow one.
+
+### The grid
+
+A table of two columns and three rows, WebP, 1280 wide: a fight, a place worth travelling to, a person, a puzzle or a creature, **the iPad with its buttons**, **the new options**. Real play with the bars on, each from another part of the game, never the starting point. Nobody walks into a wall. Each with a sentence for people who cannot see it.
+
+### A clip with sound
 
 GitHub only shows a player for files on its own attachment server; links to a release or to a file in the repository are removed. Upload from the command line, no browser needed:
 
 ```bash
 ID=$(gh api repos/OWNER/REPO --jq .id)
-gh api --method POST "https://uploads.github.com/user-attachments/assets?name=trailer.mp4&content_type=video%2Fmp4&repository_id=$ID" -H "Content-Type: application/octet-stream" --input trailer.mp4
+gh api --method POST "https://uploads.github.com/user-attachments/assets?name=clip.mp4&content_type=video%2Fmp4&repository_id=$ID" -H "Content-Type: application/octet-stream" --input clip.mp4
 ```
 
-Put the address it returns on a line of its own in the README. The limit is 10 MB for a repository on a free plan, 100 MB on a paid one. For 90 seconds: two-pass H.264 at 1280x720, 60 pictures a second, about 760 kbit/s, level 4.0 with 4 reference frames (older phones refuse more), AAC at 96 kbit/s, `+faststart`. Releases are for versions of the software, not for the video.
+Put the address it returns on a line of its own. The limit is 10 MB for a repository on a free plan. H.264, AAC, `+faststart`. Releases are for versions of the software, not for videos. We found no way to take an uploaded file back, and older versions of the page keep showing it: decide first.
 
-## The page
+### Before it goes out
 
-The picture first, then one sentence, then how to do it. A link to buy the game at the top. What is new in a table. Honest limits. The long explanations live in `docs/`. The first picture has to explain itself: the same moment then and now, both sides labelled, with a person in it and something happening; two views of a wall say nothing. Then cut the text by half, and fold the key table away.
+Look at the page as GitHub draws it, at full size. After publishing, visit it signed out: every picture, every link, the ZIP. GitHub shows strangers the old page for a minute or so.

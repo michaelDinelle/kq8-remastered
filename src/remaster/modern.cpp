@@ -413,6 +413,12 @@ static void watchdog() { // an action that never ends (its animation may not exi
         logf_("freed from an action that never ended: %s\n", S(connor + 0x848)), M32(connor + 0x111c) = 0, since = now;
 }
 bool no_stagger(u32 o) { return o == connor && state(o) != 0x40; } // but a jump into a wall still ends there
+// While Connor turns the cursed beast into a unicorn, his animation brings a beast of its own, and the real one waits just
+// beside the picture: beside a 4:3 one, that is. The game's own switch hides it; the scene removes it at the end. No other
+// scene in the game parks anyone where a wide picture sees them.
+void scene_move(u32 o, u32 argv) {
+    if (!strcmp(S(M32(argv + 8)), "0") && !SDL_strcasecmp(S(M32(argv + 4)), "Uglybeast")) method(o, 0x4baf60, {1});
+}
 
 // --- frame: called just before the game sets up its view ---
 static int steps; // for KQ_VIEW

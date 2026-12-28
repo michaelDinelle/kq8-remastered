@@ -80,5 +80,6 @@ If the engine throws models out and loads them again, it notices a new one by it
 - A Mac does not tell `CUTSCENES` from `Cutscenes`: deleting one deletes the other. Unpack into an empty folder and compare with the disc afterwards.
 - `exec` in Perl with one argument that has a space in it starts nothing and says nothing.
 - Uninitialised memory was zero on Windows by luck. Fill it with zeros.
+- "Updated" is a claim about the device, not about the build. A different identifier makes a second app beside the old one, and you go on testing the old one. After installing, compare the installed program with the one you built, or make it do something only the new one can.
 - Two copies of a truth (is the weapon drawn? is the menu open?) will disagree. Ask the game each time.
 - A system service can hang (sound, above all). Do not wait for it forever at the start.

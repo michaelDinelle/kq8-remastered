@@ -3,8 +3,8 @@
 </p>
 <h1 align="center">King's Quest: Mask of Eternity, remastered</h1>
 <p align="center">
-  The 1998 game, running natively on <b>Mac, iPad and Windows</b>.<br>
-  True widescreen, smooth motion, modern controls. No emulator, no Wine: the original game code, translated for today's processors.
+  The game of 1998, native on <b>Mac, iPad and Windows</b>.<br>
+  True widescreen, smooth motion, modern controls, touch. No emulator.
 </p>
 
 <p align="center">
@@ -16,73 +16,45 @@
   <a href="https://ko-fi.com/michaeldinelle"><img src="media/badges/kofi.svg" alt="Support on Ko-fi"></a>
 </p>
 
-https://github.com/user-attachments/assets/f487bd39-a018-4f7a-afe3-5770fe29733e
+<p align="center"><img src="media/then-and-now.webp" width="860" alt="The same moment by the lake, side by side. 1998: 4:3, 15 steps a second. Now: widescreen and smooth. Beside Connor, a cursed beast turns into a white unicorn."></p>
 
-**This project contains no part of the game.** You bring your own copy, and everything is made on your computer from it.
+**No part of the game is in here.** You bring your own copy, and your computer makes the rest from it.
 
 ## Make it yours
 
-1. **Get the game.** It is sold on [GOG as King's Quest 7+8](https://www.gog.com/en/game/kings_quest_7_8). In your library there, download the *offline backup installer* of King's Quest 8.
-2. **Get this project.** Green *Code* button, *Download ZIP*, unpack it.
-3. **Hand it the installer.**
+1. Buy [King's Quest 7+8 on GOG](https://www.gog.com/en/game/kings_quest_7_8) and download the *offline backup installer* of King's Quest 8.
+2. Here: green *Code* button, *Download ZIP*, unpack it.
+3. Hand it the installer:
 
 | On a Mac | On Windows |
 |---|---|
-| Put the installer into the project's folder. Open Terminal, drag the file `remaster` into it and press Enter. | Drop the installer onto `remaster.cmd`. |
+| Put the installer into the project's folder. Open Terminal, drag the file `remaster` into it and press Enter. | Install [Python](https://www.python.org/downloads/), then drop the installer onto `remaster.cmd`. |
 
-About five minutes later (longer on an older computer) the finished game lies in the folder. If a free tool is missing, it tells you which one and offers to install it. On Windows you also need [Python](https://www.python.org/downloads/); on a Mac it asks for Apple's command line tools if they are not there.
+That's all: about five minutes, longer on an older computer. If a free tool is missing, it offers to install it.
 
-### Or let an agent do it
-
-Open the folder in [Claude Code](https://claude.com/claude-code) or another coding agent, drop the installer into the chat and say *"make this for me"*. [AGENTS.md](AGENTS.md) tells it the rest.
-
-### On your iPad
-
-On a Mac with Xcode and your Apple Account added to it (a free one works, but Apple then asks you to repeat this every seven days):
-
-```bash
-./remaster --for ipad
-```
+- **With an agent:** open the folder in [Claude Code](https://claude.com/claude-code) or another one, give it the installer and say *"make this for me"*.
+- **For iPad and iPhone:** `./remaster --for ipad`, on a Mac with Xcode and your Apple Account. With a free account, repeat it every seven days.
 
 ## What is new
 
-<p align="center"><img src="media/before-after.webp" width="800" alt="The same hall: modern on the left, the original of 1998 on the right"></p>
-
 | | 1998 | Now |
 |---|---|---|
-| **Picture** | 640 x 480, 4:3 | Your whole screen at full sharpness, with a wider view instead of a stretched one |
-| **Motion** | 15 steps a second | As many as your screen shows, for every body, leaf and flame |
-| **Controls** | Arrow keys, Insert, Delete, End | WASD and mouse look, or fingers, all of it adjustable |
-| **Aiming and clicking** | Exactly on the spot | Close is good enough |
-| **Light** | Lanterns and shadows nobody's computer could carry | On |
-| **Menus** | A pointer and a square page | Redrawn in the game's own stone and gold, with little films that show what each setting does |
-| **Cutscenes** | Boxed in black, some not skippable | Fill the screen, all skippable |
-| **Old bugs** | Blinking shadows, a sliver of the inventory in every scene, a missing disc | Gone |
+| **Picture** | 640 x 480, 4:3 | Any screen, sharp, with a wider view |
+| **Motion** | 15 steps a second | As smooth as your screen |
+| **Controls** | Arrow keys, Insert, Delete, End | WASD and mouse look, or touch |
+| **Menus** | A square page | Stone and gold, with little films of what each setting does |
+| **Scenes** | Boxed in black | Full screen, and you can skip them |
 
-Puzzles, jumps, damage and pace are Sierra's. Three things are kinder than they were: weapons reach about a third further, things can be used from half as far again, and Connor no longer staggers when he bumps into a wall. If you miss 1998, *Options, Graphics Mode, Original 1998* brings back the square picture and the steps.
+Puzzles, jumps and damage are Sierra's. Three things are kinder: weapons reach about a third further, hands half as far again, and Connor no longer staggers when he bumps into a wall. Miss 1998? *Options, Graphics Mode, Original 1998*.
 
 <table>
-  <tr><td><img src="media/unicorn.webp" alt="Connor and the unicorn"></td><td><img src="media/swamp.webp" alt="The witch's castle in the swamp"></td></tr>
-  <tr><td><img src="media/sylph.webp" alt="The Sylph in the Dimension of Death"></td><td><img src="media/gongs.webp" alt="The gongs above the lava, seen through Connor's eyes"></td></tr>
-  <tr><td><img src="media/temple.webp" alt="Lucreto in the last temple"></td><td><img src="media/options.webp" alt="The new options, with a live preview"></td></tr>
+  <tr><td><img src="media/mac.webp" alt="In a window on a Mac: Connor fights the yeti"></td><td><img src="media/swamp.webp" alt="The witch's castle in the swamp"></td></tr>
+  <tr><td><img src="media/ipad.webp" alt="On an iPad: a stick on the left, buttons on the right"></td><td><img src="media/sylph.webp" alt="The Sylph in the Dimension of Death"></td></tr>
+  <tr><td><img src="media/gongs.webp" alt="The gongs above the lava, seen through Connor's eyes"></td><td><img src="media/options.webp" alt="The new options, with a live preview"></td></tr>
 </table>
 
-## Where it runs
-
-| | What you need | How it was tested |
-|---|---|---|
-| **Mac** | macOS 11 or newer | Played on Apple silicon with macOS 27. The Intel version was tested on the same Mac, through Rosetta |
-| **iPad, iPhone** | iOS 16 or newer | Played on an iPad, checked on phone-sized screens |
-| **Windows** | Windows 10 or newer, 64 bits, OpenGL 4.1 | New game, films, options, saving and loading, in Wine. **Not yet on a real PC**, neither the game nor the making of it: [tell us how it goes](../../issues) |
-| **Linux, Steam Deck** | The Windows version through Proton | Not tested |
-
-The first worlds have been played most. If something goes wrong later on, the game keeps a report next to your saved games; please [attach it to an issue](../../issues).
-
-<table>
-  <tr><td width="50%"><img src="media/mac.webp" alt="In a window on a Mac: Connor fights the yeti"></td><td width="50%"><img src="media/ipad.webp" alt="On an iPad: a stick on the left, buttons on the right, everything else by touch"></td></tr>
-</table>
-
-## Controls
+<details>
+<summary><b>Controls</b></summary>
 
 | | Keyboard and mouse | Fingers |
 |---|---|---|
@@ -96,19 +68,23 @@ The first worlds have been played most. If something goes wrong later on, the ga
 | **Menu** | Esc | Butterfly |
 
 Every key can be changed under *Options, Controls*.
+</details>
 
-## How it works
+## Good to know
 
-The project reads the machine code of your `Mask.exe` and writes the same steps as C++, which is then compiled for your processor. Around it stands a small stand-in for what Windows and a 3dfx card used to do, and around that the remaster: camera, motion, menus, touch. [The longer story](docs/how-it-works.md).
+- **Mac:** macOS 11 or newer. Played on Apple silicon; the Intel version ran on the same Mac, through Rosetta. The first worlds have been played most.
+- **iPad, iPhone:** iOS 16 or newer. Played on an iPad, checked on phone-sized screens.
+- **Windows:** 10 or newer, 64 bits, OpenGL 4.1. Tried in Wine, **not yet on a real PC**: [tell us how it goes](../../issues).
+- **Not tried yet:** Linux and Steam Deck, with the Windows version through Proton.
+- **Something broke?** [Open an issue](../../issues) with the report the game keeps next to your saved games.
 
-## Do this to another game
-
-Most of what was learned here is written down as a skill for coding agents: [remaster-game](.claude/skills/remaster-game/SKILL.md). Open this folder with an agent, bring an old game you own, and ask.
+Curious? [How it works](docs/how-it-works.md). Another game? The [remaster-game](.claude/skills/remaster-game/SKILL.md) skill teaches your agent.
 
 ## Fair and square
 
-- King's Quest and Mask of Eternity belong to Activision. This is a fan's work, not made, supported or approved by them, Sierra or GOG. Pictures of the game are shown to explain what this does.
-- You need your own copy. The finished app contains the game, so **do not pass it on**.
-- The code here is under the [MIT license](LICENSE); [other people's work](THIRD-PARTY.md) under theirs.
+- A free fan project. King's Quest and Mask of Eternity belong to Activision. Neither they, nor Sierra, nor GOG made, support or approved this.
+- The finished app contains the game, so **do not pass it on**.
+- Our code: [MIT](LICENSE). [Other people's work](THIRD-PARTY.md): under their licenses.
+- You hold rights in this and want something changed? [Open an issue](../../issues) and it will be dealt with right away.
 
 Thank you, Sierra, for Daventry.

@@ -74,6 +74,19 @@ The stick is analog: it points where Harry or Connor goes, all the way round, an
 
 Try the original's own switches first: dynamic light and shadows were often made, and then left off because no computer of the day could carry them. Fix their speed before inventing new ones. Darkness is a mood, not a defect. Leave the models alone unless they ask.
 
+## A new face
+
+Someone may want a character of their own in the game, or in the place of another.
+
+- **Study one of the game's own first**: points, triangles, size of the pictures, bones, how hair and cloth are done. Build to the same numbers. What stands out as "off" is usually too much detail, or hair that sits on a head like a hat: in old models it shares the points of the face and is painted in the same picture.
+- **Show it in the engine, beside its neighbours, before it goes in.** A modeller's own light flatters. Show the face from the front and at an angle, with the mouth open: resting poses often have it so.
+- **Put the model on the bones of the one it replaces**, not those it was made on. Then every move, height, scene and camera fits by itself.
+- **Swap what is inside the models, not the names.** Scripts compare names and saved games keep them.
+- **All their clothes**: search the scripts for every model that character wears (sport, a duel, a scene of its own).
+- **A switch with a live figure turning beside it**, the original as the default.
+- **Nothing of the game in the repository**: if you paint with one of its pictures, keep your own strokes as a layer and put the two together when it is built from the player's copy.
+- **To film one scene**, first end the scenes that are running, or they fight over actors and camera. Compare with the original character once: odd framing may be the original's.
+
 ## Tell them
 
 What changed, in their words. What you did not test. When something you changed goes beyond control into difficulty, say it in its own sentence.

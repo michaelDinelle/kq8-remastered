@@ -78,7 +78,7 @@ Every key can be changed under *Options, Controls*.
 - **Not tried yet:** Linux and Steam Deck, with the Windows version through Proton.
 - **Something broke?** [Open an issue](../../issues) with the report the game keeps next to your saved games.
 
-Curious? [How it works](docs/how-it-works.md). Another game? The [remaster-game](.claude/skills/remaster-game/SKILL.md) skill teaches your agent.
+Curious? [How it works](docs/how-it-works.md). Another game? The [remaster-game](https://github.com/michaelDinelle/remaster-game) skill teaches your agent.
 
 ## Fair and square
 

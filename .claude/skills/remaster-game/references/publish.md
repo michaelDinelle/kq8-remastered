@@ -12,6 +12,8 @@ Everything else is made on the player's computer from the copy they own. Compare
 
 An agent is a user as well: `AGENTS.md` says what to run when someone hands over an installer, and how to check the result.
 
+**Make it quick.** People judge a project by its first minute. Put a stopwatch on every command before changing any. What it was for us, from 70 seconds to 13, with the same bytes at the end: the translator on all cores (deal the code out in blocks, let each worker follow its own paths and hand on the rest); the project's own code compiled while the disc unpacks; pictures painted and the app assembled while the compiler works; `-O1` instead of `-O2` for translated code after measuring that the *game* is no slower; `-O0` for libraries that must be there but never run, such as a level editor. Keep the old output and compare: faster and different is a bug.
+
 **Prove it.** Copy the repository to an empty folder, give it nothing but the installer, and let the finished game play itself: new game, walk, save, load. Do it again on every system you name on the page. Name only what you have seen work.
 
 ## The trailer

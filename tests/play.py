@@ -20,39 +20,39 @@ def tap(t, scancode):
     return [(t, f'ev kdown {scancode}'), (t + 80, f'ev kup {scancode}')]
 
 
-ENTER, ESC, DOWN, W, D, SPACE = 40, 41, 81, 26, 7, 44
+ENTER, ESC, DOWN, W, S, SPACE = 40, 41, 81, 26, 22, 44
 play = [
     (1300, 'key 27'),
     (4000, f'shot {out}/menu.bmp'),
     (4500, 'key 13'),
     (6000, 'key 13'),
-    (25000, 'key 13'),
+    (41000, 'key 13'),
 ]  # a new game; past Connor's first scene
-play += [(28500, f'shot {out}/daventry.bmp'), (29000, f'ev kdown {W}'), (32000, f'ev kup {W}'), *tap(32500, SPACE)]
+play += [(64500, f'shot {out}/daventry.bmp'), (65000, f'ev kdown {W}'), (68000, f'ev kup {W}'), *tap(68500, SPACE)]
 play += [
-    *tap(35000, ESC),
-    *tap(36500, DOWN),
-    *tap(37000, DOWN),
-    (37600, f'shot {out}/pause.bmp'),
-    *tap(37700, ENTER),
-    (39000, f'shot {out}/save.bmp'),
-    *tap(39200, ENTER),
+    *tap(71000, ESC),
+    *tap(72500, DOWN),
+    *tap(73000, DOWN),
+    (73600, f'shot {out}/pause.bmp'),
+    *tap(73700, ENTER),
+    (75000, f'shot {out}/save.bmp'),
+    *tap(75200, ENTER),
 ]
-play += [(40000 + 60 * i, f'ev text _{c}') for i, c in enumerate('Test')] + [
-    *tap(41000, ENTER),
-    (44500, f'shot {out}/saved.bmp'),
-    (45000, 'quit'),
+play += [(76000 + 60 * i, f'ev text _{c}') for i, c in enumerate('Test')] + [
+    *tap(77000, ENTER),
+    (80500, f'shot {out}/saved.bmp'),
+    (120000, 'quit'),  # writing the save takes a while; cut short, it is damaged
 ]
 load = [
     (1300, 'key 27'),
-    *tap(3700, DOWN),
-    *tap(4400, ENTER),
-    (5600, f'shot {out}/load.bmp'),
-    *tap(5800, ENTER),
-    (17000, f'shot {out}/loaded.bmp'),
-    (17500, f'ev kdown {W}'),
-    (19500, f'ev kup {W}'),
-    (20500, 'quit'),
+    *tap(13700, DOWN),
+    *tap(14400, ENTER),
+    (15600, f'shot {out}/load.bmp'),
+    *tap(15800, ENTER),
+    (43000, f'shot {out}/loaded.bmp'),
+    (43500, f'ev kdown {S}'),
+    (45500, f'ev kup {S}'),
+    (46500, 'quit'),
 ]
 wrong = []
 for name, steps in (('play', play), ('load', load)):

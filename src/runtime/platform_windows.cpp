@@ -57,5 +57,6 @@ bool copy_folder(const std::string &from, const std::string &to) {
     fs::copy(path(from), path(to), fs::copy_options::recursive | fs::copy_options::overwrite_existing, e);
     return !e;
 }
+void renew_folder(const std::string &, const std::string &) {}
 bool link_folder(const std::string &, const std::string &) { return false; }
 #endif

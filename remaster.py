@@ -217,7 +217,7 @@ def build_mac(archs):
         objects = compile_all(BUILD / 'mac' / a, ['clang++'], flags, True)
         exe = BUILD / 'mac' / a / 'kq8'
         if not newer(exe, *objects):
-            system = [x for f in ('OpenGL', 'AppKit', 'AVFoundation', 'CoreMedia', 'CoreVideo') for x in ('-framework', f)]
+            system = [x for f in ('OpenGL', 'AppKit', 'AVFoundation', 'CoreMedia', 'CoreVideo') for x in ('-framework', f)] + ['-lcompression']
             run(
                 'clang++',
                 *flags[:3],
@@ -314,7 +314,7 @@ def film_previews(py, program):
 
 
 # --- the finished app ---
-def fill(to, py):
+def fill(to, py, packed=True):
     """What every app holds: the archives of the worlds, which are only read; the rest of the game, copied out at the first start; and what was made here."""
     clone = ['cp', '-cR'] if HOST == 'mac' else None
     for a, b in ((GAME, 'game'), (ART / 'game', 'art'), (FILMS, 'films'), (PREVIEWS, 'previews')):
@@ -324,6 +324,11 @@ def fill(to, py):
     shutil.rmtree(to / 'data', ignore_errors=True)
     (to / 'game' / 'data').rename(to / 'data')
     run(py, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import defaults; defaults.apply(sys.argv[2])', ROOT / 'tools', to / 'game')
+    for f in (to / 'game').glob('W32*.dll'):  # the films in their old form: they are in 'films' now
+        f.unlink()
+    if packed:  # smaller, and the same to the bit
+        for d in ('game', 'data'):
+            run(sys.executable, '-I', ROOT / 'tools/pack.py', to / d, '.kqs', '.aud', '.vol', '.001', '.pbm', '.ppl')
 
 
 def pack_mac(py, exe):
@@ -337,6 +342,10 @@ def pack_mac(py, exe):
         shutil.copy(exe, new / 'Contents/MacOS/kq8')
         run('install_name_tool', '-delete_rpath', f'{BUILD}/mac', new / 'Contents/MacOS/kq8')
         shutil.copytree(BUILD / 'mac/SDL3.framework', new / 'Contents/Frameworks/SDL3.framework', symlinks=True)
+        lib = new / 'Contents/Frameworks/SDL3.framework/Versions/A/SDL3'  # only for the processors the program itself is for
+        want, has = (run('lipo', '-archs', x).split() for x in (exe, lib))
+        if set(want) < set(has):
+            run('lipo', lib, *(y for a in want for y in ('-extract', a)), '-output', lib)
         shutil.copy(ART / 'icon.icns', new / 'Contents/Resources')
         fill(new / 'Contents/Resources', py)
         for part in ('Contents/Frameworks/SDL3.framework', ''):
@@ -354,7 +363,7 @@ def pack_windows(py, exe):
         new.mkdir(parents=True)
         shutil.copy(exe, new / f'{NAME}.exe')
         shutil.copy(ROOT / 'lib/windows/SDL3.dll', new)
-        fill(new, py)
+        fill(new, py, False)
         shutil.rmtree(out, ignore_errors=True)
         new.rename(out)
     return out / f'{NAME}.exe'

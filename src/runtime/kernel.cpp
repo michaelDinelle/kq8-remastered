@@ -1,5 +1,6 @@
 // KERNEL32.dll: files, threads, synchronization.
 #include "rt.h"
+#include "pack.h"
 #include <dirent.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -232,8 +233,9 @@ void init_kernel() {
             if (disp == 4) fl |= O_CREAT;
             if (disp == 5) fl |= O_TRUNC;
             std::string p = host_path(S(n));
-            struct stat st;
-            int fd = !stat(p.c_str(), &st) && S_ISDIR(st.st_mode) ? -1 : open(p.c_str(), fl | O_BINARY, 0644);
+            struct stat st = {};
+            int fd = !stat(p.c_str(), &st) && S_ISDIR(st.st_mode) ? -1 : fl != O_RDONLY ? -1 : open_packed_fd(p.c_str());
+            if (fd < 0 && !S_ISDIR(st.st_mode)) fd = open(p.c_str(), fl | O_BINARY, 0644);
             if (trace) logf_("CreateFile %s -> %d\n", p.c_str(), fd);
             if (fd < 0) {
                 last_error = 2;
@@ -335,7 +337,7 @@ void init_kernel() {
         "CopyFileA", (u32 a, u32 b, u32 ex)->u32 {
             std::string d = host_path(S(b));
             if (ex && !access(d.c_str(), F_OK)) return 0;
-            FILE *i = fopen(host_path(S(a)).c_str(), "rb");
+            FILE *i = open_packed(host_path(S(a)).c_str());
             if (!i) return 0;
             FILE *o = fopen(d.c_str(), "wb");
             if (!o) {

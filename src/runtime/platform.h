@@ -54,6 +54,7 @@ void watch_crashes(void (*report)(int kind,
 void print_backtrace(FILE *to); // the translated functions that were running, where the system can name them
 std::string full_path(const std::string &p); // empty if there is no such folder; always with forward slashes
 std::string own_folder();                    // where the game keeps its files for this player
+void renew_folder(const std::string &from, const std::string &to); // large files there that are the same but not packed become clones of ours
 bool copy_folder(const std::string &from,
                  const std::string &to); // sharing the disk space where it can; over what is there
 void remove_folder(const std::string &p);

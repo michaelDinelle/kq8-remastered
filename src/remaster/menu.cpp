@@ -3,6 +3,7 @@
 // credits are only a new face: what they show is read from Sierra's controls for every picture, keys go straight to
 // them, and a click here becomes a click there.
 #include "menu.h"
+#include "pack.h"
 #include "modern.h"
 #include "preview.h"
 #include "touch.h"
@@ -398,7 +399,7 @@ static Img pack(const std::vector<u32> &p, int w, int h) {
 }
 static std::vector<u8> file(const char *n) {
     std::vector<u8> b;
-    if (FILE *f = fopen(real_path(game_dir + "/GAME/8Gui/" + n).c_str(), "rb")) {
+    if (FILE *f = open_packed(real_path(game_dir + "/GAME/8Gui/" + n).c_str())) {
         fseek(f, 0, SEEK_END);
         b.resize(ftell(f));
         rewind(f);

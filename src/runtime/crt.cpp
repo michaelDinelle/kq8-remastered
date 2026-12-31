@@ -1,5 +1,6 @@
 // MSVCRT.dll functions used by the game.
 #include "rt.h"
+#include "pack.h"
 #include <algorithm>
 #include <ctype.h>
 #ifndef _WIN32
@@ -226,7 +227,9 @@ std::vector<std::pair<std::string, struct stat>> glob_dir(const char *pat) {
             struct stat st;
             std::string n = e->d_name;
             if (n == ".DS_Store" || fnmatch(g.c_str(), n.c_str(), FNM_CASEFOLD)) continue;
-            if (!stat((d + "/" + n).c_str(), &st)) v.push_back({n, st});
+            if (stat((d + "/" + n).c_str(), &st)) continue;
+            st.st_size = size_packed((d + "/" + n).c_str(), st.st_size);
+            v.push_back({n, st});
         }
         closedir(dir);
     }
@@ -493,7 +496,7 @@ void init_crt() {
             }
             struct stat st;
             if (!stat(p.c_str(), &st) && S_ISDIR(st.st_mode)) return 0;
-            FILE *f = fopen(p.c_str(), (mode + 'b').c_str()); // lines are handled here; Windows would do it a second time
+            FILE *f = mode == "r" ? open_packed(p.c_str()) : fopen(p.c_str(), (mode + 'b').c_str()); // lines are handled here; Windows would do it a second time
             if (trace) logf_("fopen %s %s -> %p\n", p.c_str(), mode.c_str(), f);
             if (!f) return 0;
             size_t i = 0;

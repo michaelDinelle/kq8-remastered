@@ -1,5 +1,6 @@
 // Loads Mask.exe's image into guest memory and starts the translated code.
 #include "rt.h"
+#include "pack.h"
 #include <SDL3/SDL.h>
 #include <condition_variable>
 #include <map>
@@ -313,6 +314,9 @@ static std::string home() {
             logf_("saved games stay inside: %s\n", strerror(errno));
     }
 #endif
+    for (const char *film : {"W32opn_1", "W32mdl_1", "W32ndg_1"}) // the old films: they play from the app, and folders from before still hold them
+        if (!access((in + "films/" + film + ".mp4").c_str(), R_OK)) unlink((h + "/" + film + ".dll").c_str());
+    renew_folder(in + "game", h);
     if (!link_folder(in + "data", h + "/data")) data_dir = in + "data"; // every start: the app may have moved
     if (!copy_folder(in + "art", h)) logf_("cannot copy the new pictures\n"); // so an older folder gets them too
     if (std::string done = h + "/effects-on";

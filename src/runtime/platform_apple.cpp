@@ -1,6 +1,9 @@
 // macOS and iPadOS.
 #ifdef __APPLE__
 #include "platform.h"
+#include "pack.h"
+#include <dirent.h>
+#include <sys/stat.h>
 #include <copyfile.h>
 #include <execinfo.h>
 #include <limits.h>
@@ -59,6 +62,24 @@ bool copy_folder(const std::string &from, const std::string &to) {
         return !clonefile(from.c_str(), to.c_str(), 0) ||
                !copyfile(from.c_str(), to.c_str(), nullptr, COPYFILE_ALL | COPYFILE_RECURSIVE);
     return !copyfile((from + "/").c_str(), to.c_str(), nullptr, COPYFILE_DATA | COPYFILE_RECURSIVE);
+}
+void renew_folder(const std::string &from, const std::string &to) { // only what is the same to the bit; anything the player changed stays
+    DIR *d = opendir(from.c_str());
+    if (!d) return;
+    while (dirent *e = readdir(d)) {
+        if (*e->d_name == '.') continue;
+        std::string a = from + "/" + e->d_name, b = to + "/" + e->d_name;
+        struct stat s, t;
+        if (stat(a.c_str(), &s) || lstat(b.c_str(), &t)) continue;
+        if (S_ISDIR(s.st_mode) && S_ISDIR(t.st_mode)) renew_folder(a, b);
+        if (!S_ISREG(s.st_mode) || !S_ISREG(t.st_mode) || t.st_size <= s.st_size || size_packed(a.c_str(), s.st_size) != t.st_size) continue;
+        std::vector<uint8_t> x, y;
+        if (!read_packed(a.c_str(), x) || !read_packed(b.c_str(), y) || x != y) continue;
+        std::string part = b + ".new";
+        unlink(part.c_str());
+        if (clonefile(a.c_str(), part.c_str(), 0) || rename(part.c_str(), b.c_str())) unlink(part.c_str());
+    }
+    closedir(d);
 }
 bool link_folder(const std::string &target, const std::string &link) {
     unlink(link.c_str());

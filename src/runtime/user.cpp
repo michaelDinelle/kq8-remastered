@@ -700,6 +700,7 @@ static void sleep_if_away() {
 }
 void video_open() {
     if (win) return;
+    if (getenv("KQ_HIDDEN")) SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy"); // tests are never heard
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) fatal("SDL: %s", SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, PAD ? 3 : 4);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, PAD ? 0 : 1);

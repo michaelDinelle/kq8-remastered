@@ -29,7 +29,10 @@ PATCHES[0x47D991] = 'on_tick(eax);'  # an object's turn to move: 15 times a seco
 PATCHES[0x4476CC] = PATCHES[0x4476DC] = PATCHES[0x4476EC] = 'edx=smooth_bone(edx);'  # one part of a model about to be drawn
 PATCHES[0x507C12] = 'smooth_vertex(esi,esp+0x2c,esp+0x38);'  # one of its points, unpacked and about to be placed
 PATCHES[0x41C09F] = 'even_step(esi,ecx);'  # an animated object's step for this tick, before it is taken
-PATCHES[0x45A668] = 'F32(esi+0x18)=0;'  # no frame limit, in the menus either: the screen sets the pace
+PATCHES[0x45A691] = PATCHES[0x45A70C] = 'c->st[t]=0;'  # no frame limit, in the menus either: the screen sets the pace
+# The limit itself stays as Sierra set it, 15 pictures a second: doors to other worlds and some scenes make the longest step of the
+# world's clock a multiple of it. While it was 0 they stopped the clock for good.
+PATCHES[0x45A668] = 'F32(esi+0x18)=1/15.f;'
 PATCHES[0x471AA6] = 'if(flipping())edi=M32(0x5b7748);'  # which jump: as if Connor were walking backwards
 PATCHES[0x43891E] = SYNC + 'if(esi&&no_stagger(M32(ebp-0x10)))esi=0;'  # running into something: no stumble that takes control away
 PATCHES[0x441572] = SYNC + 'if(eax)scene_move(eax,M32(ebp+0x14));'  # a script puts someone somewhere
@@ -43,6 +46,9 @@ PATCHES[0x55659B] = 'c->st[t]+=.5;'  # saving the brightness: round it, or every
 PATCHES[0x562A18] = PATCHES[0x562F24] = 'ecx=after_credits();'  # which page comes next
 PATCHES[0x4F95B0] = (
     'edx=0;'  # never throw out models and textures just for resting: things on screen may still hold the old ones, and memory is plentiful
+)
+PATCHES[0x410D31] = (
+    'if(!ebx)ebx=0x5ae66e;'  # the list of speech files: one that is not there matches none (0 is read there). Connor takes an unfinished line along to the next world, which has other files
 )
 WRAPPED = {
     0x471A80: 'jump_start',

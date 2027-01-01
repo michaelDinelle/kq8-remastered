@@ -25,7 +25,7 @@ flowchart LR
 | `src/runtime` | The parts of Windows, the C library, Glide (3dfx) and DirectSound that the game calls, on top of SDL and OpenGL. What differs between systems is in `platform_*` and `film_*` |
 | `src/remaster` | `modern` controls and camera, `smooth` motion, `menu` and `preview` for the options, `touch` for fingers |
 | `platform` | What each system wants around a program |
-| `tests` | `play.py` lets the finished game play itself, unseen |
+| `tests` | `play.py` lets the finished game play itself, unseen; `warps.py` walks Connor through every door between two worlds |
 
 ## The interesting bits
 

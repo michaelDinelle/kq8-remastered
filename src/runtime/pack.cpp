@@ -5,11 +5,14 @@
 #include <atomic>
 #include <compression.h>
 #include <copyfile.h>
+#include <deque>
 #include <dirent.h>
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <map>
 #include <mutex>
 #include <set>
@@ -20,10 +23,14 @@
 
 // --- the library written in Blood: blood/live ---
 extern "C" uint64_t small_unpack_sound(uint8_t kind, const uint8_t *src, size_t n, uint8_t *to, size_t size, uint64_t who);
+extern "C" bool small_unpack_pictures(const uint8_t *src, size_t n, const uint8_t *pals, size_t m, const uint32_t *sizes, size_t k, uint8_t *to, size_t size);
+extern "C" void small_unpack_speech(const uint8_t *src, size_t n, uint8_t *to, size_t size);
 extern "C" int32_t blood_thread_enter();
 extern "C" void blood_thread_leave();
 #ifndef __arm64__ // nothing of Blood there, and no packed sounds
 uint64_t small_unpack_sound(uint8_t, const uint8_t *, size_t, uint8_t *, size_t, uint64_t) { return 0; }
+bool small_unpack_pictures(const uint8_t *, size_t, const uint8_t *, size_t, const uint32_t *, size_t, uint8_t *, size_t) { return false; }
+void small_unpack_speech(const uint8_t *, size_t, uint8_t *, size_t) {}
 int32_t blood_thread_enter() { return 0; }
 void blood_thread_leave() {}
 #endif
@@ -120,6 +127,156 @@ static struct Store {
         return b;
     }
 } store;
+
+// --- files of the Unreal Engine, read here and there: see blood/small/src/small.blood ---
+static const size_t LOADING = 128 << 20, PLAYING = 32 << 20; // how much may lie unpacked
+struct Mixed : std::enable_shared_from_this<Mixed> {
+    struct One { uint32_t packed, real, kind; };
+    int fd = -1;
+    int64_t size = 0;
+    uint64_t sum = 0;
+    std::string path;
+    std::vector<One> blocks;
+    std::vector<int64_t> starts; // of each block in the file
+    std::vector<int64_t> at;     // of each piece in the real file, and the end
+    std::vector<uint32_t> in, place, wide, pal, first; // of each piece; first: of each block its first piece
+    std::vector<std::shared_ptr<Block>> there;
+    std::unique_ptr<std::atomic<bool>[]> asked;
+    static std::mutex lock;
+    static std::deque<std::pair<std::shared_ptr<Mixed>, uint32_t>> kept; // what is unpacked, in all files
+    static size_t room, limit;
+    ~Mixed() { if (fd >= 0) close(fd); }
+
+    std::vector<uint8_t> unpack(uint32_t i) {
+        One b = blocks[i];
+        std::vector<uint8_t> d(b.packed), to(b.real);
+        if (pread(fd, d.data(), b.packed, starts[i]) != (ssize_t)b.packed) return {};
+        if (b.packed == b.real) return d;
+        if (b.kind == 0) return compression_decode_buffer(to.data(), b.real, d.data(), b.packed, nullptr, COMPRESSION_LZMA) == b.real ? to : std::vector<uint8_t>();
+        bool good = false;
+        if (b.kind == 1) {
+            std::vector<uint8_t> pals;
+            std::vector<uint32_t> sizes;
+            uint32_t sum = 0;
+            for (size_t k = first[i]; k < in.size() && sum < b.real; k++) {
+                if (in[k] != i) continue;
+                uint32_t n = (uint32_t)(at[k + 1] - at[k]);
+                sizes.push_back(wide[k]), sizes.push_back(n), sum += n;
+                if (wide[k] >> 31) continue;
+                pals.resize(pals.size() + 1024);
+                int64_t piece = -1;
+                std::shared_ptr<Block> held;
+                if (!read(pal[k], &pals[pals.size() - 1024], 1024, piece, held, false)) return {};
+            }
+            blood_thread_enter();
+            good = small_unpack_pictures(d.data(), d.size(), pals.data(), pals.size(), sizes.data(), sizes.size(), to.data(), to.size());
+            blood_thread_leave();
+        } else {
+            blood_thread_enter();
+            good = b.kind == 4 ? small_unpack_speech(d.data(), d.size(), to.data(), to.size()), true : small_unpack_sound((uint8_t)b.kind, d.data(), d.size(), to.data(), to.size(), 0) == b.real;
+            blood_thread_leave();
+        }
+        return good ? to : std::vector<uint8_t>();
+    }
+    static void tidy(Block *but) { // whatever was not used since the last round has to go. The lock is held
+        for (size_t n = 2 * kept.size(); room > limit && n; n--) {
+            auto [m, k] = kept.front();
+            auto &b = m->there[k];
+            kept.pop_front();
+            if (b->used || b.get() == but) b->used = 0, kept.push_back({m, k});
+            else room -= m->blocks[k].real, b = nullptr, m->asked[k] = false;
+        }
+    }
+    std::shared_ptr<Block> block(uint32_t i) {
+        std::shared_ptr<Block> b;
+        {
+            std::lock_guard l(lock);
+            if (!there[i]) {
+                there[i] = std::make_shared<Block>(), asked[i] = true;
+                kept.push_back({shared_from_this(), i}), room += blocks[i].real;
+                tidy(there[i].get());
+            }
+            b = there[i], b->used = 1;
+        }
+        std::call_once(b->once, [&] { b->data = unpack(i); });
+        return b;
+    }
+    static FILE *noting;
+    static bool known; // somebody wrote down what this level reads: no need to guess
+    static std::set<std::pair<Mixed *, uint32_t>> noted;
+    void note(uint32_t i) {
+        if (pthread_main_np() && noted.insert({this, i}).second) fprintf(noting, "%s %lld\n", path.c_str(), at[first[i]]);
+    }
+    void want(uint32_t i) {
+        if (i < blocks.size() && !asked[i].exchange(true)) {
+            auto me = shared_from_this();
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ me->block(i); });
+        }
+    }
+    void ahead(uint32_t i) { // files are mostly read from front to back: the other cores can start on what comes next
+        size_t n = 0;
+        for (uint32_t k = i + 1, count = 0; k < blocks.size() && count < 28 && n < 4 << 20; k++, count++) {
+            n += blocks[k].kind == 1 ? 4ull * blocks[k].real : blocks[k].real; // pictures take longest, and few are wanted
+            want(k);
+        }
+    }
+    bool read(int64_t from, uint8_t *to, int64_t n, int64_t &piece, std::shared_ptr<Block> &b, bool game = true) { // PIECE and its block: where the reader was
+        while (n > 0) {
+            if (piece < 0 || from < at[piece] || from >= at[piece + 1]) {
+                piece = std::upper_bound(at.begin(), at.end(), from) - at.begin() - 1;
+                if (piece < 0 || piece >= (int64_t)in.size()) return false;
+                if (game && noting) note(in[piece]);
+                if (game && !known) ahead(in[piece]);
+                b = block(in[piece]);
+            }
+            int64_t k = std::min(n, at[piece + 1] - from);
+            if ((int64_t)b->data.size() < place[piece] + (at[piece + 1] - at[piece])) return false;
+            memcpy(to, b->data.data() + place[piece] + (from - at[piece]), k);
+            to += k, from += k, n -= k;
+        }
+        return true;
+    }
+    static std::shared_ptr<Mixed> open(const char *path, int fd) { // its beginning has been looked at
+        static std::map<uint64_t, std::shared_ptr<Mixed>> all; // by their sums: one file may be opened under several names
+        struct { char mark[8]; int64_t size; uint64_t sum; uint32_t blocks, pieces; } h;
+        struct stat st;
+        if (pread(fd, &h, sizeof h, 0) != sizeof h || fstat(fd, &st) || 12ll * h.blocks + 32 > st.st_size || h.size < 0) return nullptr;
+        {
+            std::lock_guard l(lock);
+            if (auto &k = all[h.sum]; k && k->size == h.size) return k;
+        }
+        auto m = std::make_shared<Mixed>();
+        m->path = path, m->fd = dup(fd), m->size = h.size, m->sum = h.sum, m->blocks.resize(h.blocks);
+        if (pread(fd, m->blocks.data(), 12ll * h.blocks, 32) != 12ll * h.blocks) return nullptr;
+        int64_t at = 32 + 12ll * h.blocks;
+        for (auto &b : m->blocks) m->starts.push_back(at), at += b.packed;
+        if (at != st.st_size) return nullptr;
+        m->there.resize(h.blocks), m->asked.reset(new std::atomic<bool>[h.blocks]()), m->first.assign(h.blocks, 0);
+        size_t n = h.pieces;
+        auto index = m->unpack(0);
+        if (index.size() != 16 * n) return nullptr;
+        auto *d = (const uint32_t *)index.data();
+        m->in.assign(d + n, d + 2 * n), m->wide.assign(d + 2 * n, d + 3 * n), m->pal.assign(d + 3 * n, d + 4 * n);
+        std::vector<uint32_t> full(h.blocks);
+        int64_t real = 0;
+        for (size_t i = 0; i < n; i++) {
+            uint32_t b = m->in[i];
+            if (b >= h.blocks) return nullptr;
+            if (!full[b]) m->first[b] = (uint32_t)i;
+            m->at.push_back(real), real += d[i], m->place.push_back(full[b]), full[b] += d[i];
+        }
+        m->at.push_back(real);
+        if (real != h.size) return nullptr;
+        std::lock_guard l(lock);
+        return all[h.sum] = m;
+    }
+};
+std::mutex Mixed::lock;
+std::deque<std::pair<std::shared_ptr<Mixed>, uint32_t>> Mixed::kept;
+size_t Mixed::room, Mixed::limit = LOADING;
+FILE *Mixed::noting;
+bool Mixed::known;
+std::set<std::pair<Mixed *, uint32_t>> Mixed::noted;
 struct Ticket {
     char mark[8];
     uint32_t sum[2], size;
@@ -138,6 +295,8 @@ struct Packed {
     std::shared_ptr<Start> start;
     uint32_t in = 0, at = 0; // of a ticket: the block in the store and the place there
     std::shared_ptr<Block> b;
+    std::shared_ptr<Mixed> mixed;
+    int64_t piece = -1;
     ~Packed() { if (fd >= 0) close(fd); }
     int64_t length(int64_t i) const { return std::min<int64_t>(block, size - first - i * block); }
     bool unpack(int64_t i, uint8_t *to, Progress *who = nullptr, int64_t only = INT64_MAX) const {
@@ -167,6 +326,10 @@ Packed_ look_packed(const char *path) {
         return store.find(p->sum, t.size, p->in, p->at) ? p : nullptr;
     }
     if (read(fd, &h, 24) != 24) return nullptr;
+    if (!memcmp(h.mark, "SMALLERM", 8)) {
+        p->how = 'M', p->size = h.size, p->sum = h.sum;
+        return (p->mixed = Mixed::open(path, fd)) ? p : nullptr;
+    }
     int64_t at = 32;
     if (!memcmp(h.mark, "LZFSEBLK", 8)) { // as it was until 2026: the same without a sum
         memcpy(&h.block, &h.sum, 8), h.sum = 0, p->how = 'F', at = 24;
@@ -225,10 +388,48 @@ void soon(Packed_ p, const std::string &path, const std::string &root) {
         dispatch_apply(v.size(), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(size_t i) { store.block(w[i]); });
     });
 }
+// A level reads hundreds of things from a dozen files, and always the same. HINTS says which, in their order: "=level", then lines with a
+// file under ROOT and places in it, each from the one before. They are only hints: a wrong one costs a little time. PACK_NOTE=file writes down what is read.
+void level_begins(const std::string &name, const std::string &root, const std::string &hints) {
+    Mixed::limit = LOADING;
+    static std::map<std::string, std::vector<std::pair<std::string, std::vector<int64_t>>>> all;
+    static std::once_flag once;
+    std::call_once(once, [&] {
+        if (const char *n = getenv("PACK_NOTE")) Mixed::noting = fopen(n, "w");
+        std::ifstream f(hints);
+        std::string line, file;
+        std::vector<std::pair<std::string, std::vector<int64_t>>> *to = nullptr;
+        while (std::getline(f, line)) {
+            if (line[0] == '=') { to = &all[line.substr(1)]; continue; }
+            std::istringstream l(line);
+            if (!to || !(l >> file)) continue;
+            to->push_back({root + "/" + file, {}});
+            for (int64_t at = 0, n; l >> n;) to->back().second.push_back(at += n);
+        }
+    });
+    std::string low = name;
+    for (char &c : low) c = (char)tolower(c);
+    if (Mixed::noting) Mixed::noted.clear(), fprintf(Mixed::noting, "=%s\n", low.c_str());
+    auto i = all.find(low);
+    if ((Mixed::known = i != all.end()))
+        for (auto &[file, places] : i->second)
+            if (Packed_ p = look_packed(file.c_str()); p && p->mixed)
+                for (int64_t at : places) {
+                    size_t k = std::upper_bound(p->mixed->at.begin(), p->mixed->at.end(), at) - p->mixed->at.begin() - 1;
+                    if (k < p->mixed->in.size()) p->mixed->want(p->mixed->in[k]);
+                }
+}
+
+void level_there() {
+    std::lock_guard l(Mixed::lock);
+    Mixed::limit = PLAYING, Mixed::known = false;
+    Mixed::tidy(nullptr);
+}
 int64_t packed_size(const Packed &p) { return p.size; }
 bool is_sound(const Packed &p) { return p.how == 'S'; }
 bool read_packed(Packed &p, int64_t at, uint8_t *to, int64_t n) {
     if (at < 0 || n < 0 || at + n > p.size) return false;
+    if (p.how == 'M') return p.mixed->read(at, to, n, p.piece, p.b);
     if (p.how == 'T') {
         if (!p.b) p.b = store.block(p.in);
         return (size_t)p.at + p.size <= p.b->data.size() && (memcpy(to, p.b->data.data() + p.at + at, n), true);
@@ -274,6 +475,15 @@ FILE *open_packed(const char *path) {
     if (!f) delete o;
     return f;
 }
+bool read_whole(const char *path, std::vector<uint8_t> &d) {
+    if (Packed_ p = look_packed(path)) return d.resize(p->size), read_packed(*p, 0, d.data(), p->size);
+    FILE *f = fopen(path, "rb");
+    struct stat st;
+    if (!f) return false;
+    d.resize(fstat(fileno(f), &st) ? 0 : st.st_size);
+    d.resize(fread(d.data(), 1, d.size(), f));
+    return fclose(f), true;
+}
 int64_t size_packed(const char *path, int64_t size) {
     Head h;
     int fd = size >= (int64_t)sizeof(Ticket) ? open(path, O_RDONLY | O_CLOEXEC) : -1;
@@ -281,7 +491,7 @@ int64_t size_packed(const char *path, int64_t size) {
     ssize_t n = read(fd, &h, 24);
     close(fd);
     if (size == sizeof(Ticket) && n == size && !memcmp(h.mark, "SMALLER!", 8)) return ((Ticket *)&h)->size;
-    return n == 24 && (!memcmp(h.mark, "SMALLERS", 8) || !memcmp(h.mark, "LZFSEBLK", 8)) ? h.size : size;
+    return n == 24 && (!memcmp(h.mark, "SMALLERS", 8) || !memcmp(h.mark, "SMALLERM", 8) || !memcmp(h.mark, "LZFSEBLK", 8)) ? h.size : size;
 }
 
 // --- sums, as in blood/small ---
@@ -418,7 +628,16 @@ void wait_for(Arriving *, int64_t, int64_t) {}
 void stop(Arriving *) {}
 void soon(Packed_, const std::string &, const std::string &) {}
 bool copy_packed(const char *, const char *) { return false; }
+bool read_whole(const char *path, std::vector<uint8_t> &d) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END), d.resize(ftell(f)), rewind(f);
+    d.resize(fread(d.data(), 1, d.size(), f));
+    return fclose(f), true;
+}
 bool copy_ticket(FILE *, FILE *) { return false; }
 void unpack_here(const char *) {}
+void level_begins(const std::string &, const std::string &, const std::string &) {}
+void level_there() {}
 void shrink_folder(const std::string &) {}
 #endif

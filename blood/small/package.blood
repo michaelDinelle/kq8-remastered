@@ -2,6 +2,6 @@
 Package {
     name: "small"
     entry: "small.main"
-    deps: [Dep { name: "ear", source: .Path { path: "../ear" } }]
+    deps: [Dep { name: "ear", source: .Path { path: "../ear" } }, Dep { name: "eye", source: .Path { path: "../eye" } }, Dep { name: "mouth", source: .Path { path: "../mouth" } }]
     ffi: Ffi { symbols: ["compression_encode_buffer", "compression_decode_buffer"], macos: Link { libs: ["compression"] } }
 }

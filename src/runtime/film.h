@@ -1,6 +1,7 @@
 // Reads a film (H.264 in MP4) picture by picture, with the decoder that comes with the system.
 #pragma once
 #include "cpu.h"
+#include <SDL3/SDL.h>
 #include <memory>
 #include <string>
 #include <vector>
@@ -13,3 +14,4 @@ struct Film {
     virtual ~Film() {}
 };
 std::unique_ptr<Film> open_film(const std::string &file); // null if it cannot be played
+bool film_sound(const std::string &file, SDL_AudioSpec &, Uint8 *&data, Uint32 &size); // packed without loss; to be freed with SDL_free

@@ -1,5 +1,5 @@
 // The three big cutscenes. Replaces the game's own player (0x4821e0), which leaves Glide for DirectDraw. They are Indeo films under the names
-// W32*.dll, which no system plays any more: tools/films.py turns them into films/W32*.mp4, and their sound into W32*.wav, next to the program.
+// W32*.dll, which no system plays any more: tools/films.py turns them into films/W32*.mp4, and their sound into W32*.m4a (or .wav, for Windows), next to the program.
 #include "film.h"
 #include "menu.h"
 #include "touch.h"
@@ -20,7 +20,7 @@ void play_avi(Ctx *c) { // thiscall (const char *file, int skippable); Sierra le
     SDL_AudioStream *sound = nullptr;
     SDL_AudioSpec spec;
     Uint8 *data;
-    if (Uint32 n; m && SDL_LoadWAV((file + ".wav").c_str(), &spec, &data, &n)) { // short films: all the sound at once
+    if (Uint32 n; m && (film_sound(file + ".m4a", spec, data, n) || SDL_LoadWAV((file + ".wav").c_str(), &spec, &data, &n))) { // short films: all the sound at once
         if ((sound = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, 0)))
             SDL_PutAudioStreamData(sound, data, (int)n);
         SDL_free(data);

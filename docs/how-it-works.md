@@ -24,6 +24,7 @@ flowchart LR
 | `tools/recomp.py` | Reads the program's 12,000 or so functions and writes each as C++. Lists at its top name the functions that are replaced or listened to |
 | `src/runtime` | The parts of Windows, the C library, Glide (3dfx) and DirectSound that the game calls, on top of SDL and OpenGL. What differs between systems is in `platform_*` and `film_*` |
 | `src/remaster` | `modern` controls and camera, `smooth` motion, `menu` and `preview` for the options, `touch` for fingers |
+| `blood` | What makes the game's files small, and small ones playable, written in [Blood](https://github.com/anomalyco/blood). `lib/blood` has it ready-made; `blood/build.sh` makes it again |
 | `platform` | What each system wants around a program |
 | `tests` | `play.py` lets the finished game play itself, unseen; `warps.py` walks Connor through every door between two worlds |
 
@@ -36,6 +37,14 @@ flowchart LR
 **Wide.** The game's own lens is set wider. Its bars, boxes and map keep their shape and stay in the middle.
 
 **Clicking.** The game still decides what can be used. `modern.cpp` asks it about several spots around the middle of the screen, nearest first.
+
+**Size.** Nothing is lost: every file in the app is unpacked again and compared while it is packed.
+
+- Voices, effects and music go through `blood/ear`. It listens for how each sound moves, predicts the next of Sierra's sound steps and writes down only the surprise. That takes 40% off files that ordinary packing leaves almost as they were. They stay packed: a sound is unpacked while it plays, and the first second of every sound in a world is ready before you get there.
+- Everything else lies in one store, each thing once. The game's own archives now hold tickets for it, and so does the copy of a world that the game makes before you enter.
+- `blood/eye` (pictures of 256 colours) and `blood/mouth` (speech that was MPEG already) do the same for the [two](https://github.com/michaelDinelle/hp1-remastered) [Harry Potter](https://github.com/michaelDinelle/hp2-remastered) games. `blood/mind` is the part of them that learns.
+
+On Windows and Intel Macs the files stay as large as they were.
 
 **Previews.** The little films in the options are recorded on your computer by the game you just built, once with a setting and once without.
 

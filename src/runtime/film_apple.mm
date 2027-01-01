@@ -43,3 +43,18 @@ std::unique_ptr<Film> open_film(const std::string &file) {
         return f;
     }
 }
+bool film_sound(const std::string &file, SDL_AudioSpec &spec, Uint8 *&data, Uint32 &size) {
+    @autoreleasepool {
+        AVAudioFile *f = [[AVAudioFile alloc] initForReading:[NSURL fileURLWithPath:@(file.c_str())]
+                                                commonFormat:AVAudioPCMFormatInt16
+                                                 interleaved:YES
+                                                       error:nil];
+        AVAudioPCMBuffer *b = f ? [[AVAudioPCMBuffer alloc] initWithPCMFormat:f.processingFormat frameCapacity:(AVAudioFrameCount)f.length] : nil;
+        if (!b || ![f readIntoBuffer:b error:nil]) return false;
+        spec = {SDL_AUDIO_S16LE, (int)f.processingFormat.channelCount, (int)f.processingFormat.sampleRate};
+        size = b.frameLength * spec.channels * 2;
+        if (!(data = (Uint8 *)SDL_malloc(size))) return false;
+        memcpy(data, b.int16ChannelData[0], size);
+        return true;
+    }
+}

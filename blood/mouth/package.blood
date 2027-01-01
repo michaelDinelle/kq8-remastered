@@ -1,0 +1,5 @@
+Package {
+    name: "mouth"
+    caps: []
+    deps: [Dep { name: "ear", source: .Path { path: "../ear" } }, Dep { name: "mind", source: .Path { path: "../mind" } }]
+}

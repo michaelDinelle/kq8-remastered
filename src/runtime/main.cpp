@@ -368,7 +368,10 @@ int main(int argc, char **argv) {
     if (packed_store.empty()) packed_store = game_dir + "/data/small.store";
     if (argc < 2) std::thread([] { // what an older version copied out of the archives of the worlds
         for (auto &e : std::filesystem::directory_iterator(packed_store.substr(0, packed_store.rfind('/')), std::filesystem::directory_options::skip_permission_denied))
-            if (e.is_directory()) shrink_folder(real_path(game_dir + "/" + e.path().filename().string()));
+            if (e.is_directory()) {
+                std::string world = real_path(game_dir + "/" + e.path().filename().string());
+                shrink_folder(world), renew_folder(e.path().string(), world);
+            }
     }).detach();
     load_image((game_dir + "/Mask.exe").c_str());
     // How near two edges of the ground must be to be one, under a shadow. Sierra asked for less than the numbers can

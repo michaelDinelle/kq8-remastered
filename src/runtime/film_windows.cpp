@@ -76,4 +76,5 @@ std::unique_ptr<Film> open_film(const std::string &file) {
         return nullptr;
     return f;
 }
+bool film_sound(const std::string &, SDL_AudioSpec &, Uint8 *&, Uint32 &) { return false; }
 #endif

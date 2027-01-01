@@ -14,3 +14,16 @@ pub fn unpack_sound(kind: u8, src: [u8], mut dst: [u8], who: u64) -> u64 needs {
     }
     dst.len()
 }
+
+// Pictures: SIZES has two numbers for each, how wide (and the highest bit if it is the one before at half the size) and how many pixels
+@export("small_unpack_pictures")
+pub fn unpack_pictures(src: [u8], pals: [u8], sizes: [u32], mut dst: [u8]) -> bool {
+    let ps: Vec<eye.Piece> = Vec.with_capacity(sizes.len() / 2)
+    for i in 0..sizes.len() / 2 { ps.push(eye.Piece { w: (sizes[i * 2] & 2147483647).to_u64(), n: sizes[i * 2 + 1].to_u64(), half: sizes[i * 2] > 2147483647 }) }
+    eye.unpack(src, pals, ps, mut dst)
+    true
+}
+
+// MPEG Layer II. DST must be all zero
+@export("small_unpack_speech")
+pub fn unpack_speech(src: [u8], mut dst: [u8]) { mouth.unpack(src, mut dst) }

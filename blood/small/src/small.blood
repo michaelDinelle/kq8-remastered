@@ -10,6 +10,12 @@ namespace small
 // there. Sierra's archives (.vol) stay archives the game can walk through, with tickets inside.
 // The store: "SMALLERT", how many things (8), 0 (8), how many blocks (4), 0 (4); the packed and the real size of each block (4 each); the
 // blocks. The first one tells where things are: all sums, sorted (8), then all sizes, blocks and places (4 each).
+//
+// small --unreal GAME: for games of the Unreal Engine, whose files are large and read here and there. Each stays a file of its own:
+// "SMALLERM", the real size (8), the sum (8), how many blocks (4), how many pieces (4); the packed size, the real size and the kind of each
+// block (4 each); the blocks. The first tells of the pieces, in the order of the file: how long, in which block, how wide if it is a picture
+// (and the highest bit if it is the one before at half the size), where its palette is (4 each). Pieces of a block lie there one behind the
+// other. Kinds: 0 LZMA, 1 pictures, by eye, 3 a sound, by ear, 4 MPEG, by mouth.
 
 shareable extern service Apple {
     fn encode(mut dst: [u8], src: [u8], @ptr scratch: Option<[u8]>, how: i32) -> std.ffi.CSize = "compression_encode_buffer"
@@ -188,9 +194,119 @@ fn store(loose: Vec<str>, vols: Vec<str>, path: str) -> (u64, u64) needs { std.s
     (was, small)
 }
 
+// --- files of the Unreal Engine ---
+struct Part { n: u64, block: u64, w: u64, pal: u64 }
+struct Box { kind: u64, data: Vec<u8>, pals: Vec<u8>, sizes: Vec<eye.Piece> }
+fn unreal(d: [u8]) -> Vec<u8> needs { Apple, std.tasks.Tasks } {
+    let parts: Vec<Part> = Vec.new()
+    let boxes: Vec<Box> = Vec.new()
+    let rest: u64 = 999999999 // the block that takes what is nothing special
+    let pictures: u64 = 999999999
+    let speech: u64 = 999999999
+    let at: u64 = 0
+    let special = specials(d)
+    for i in 0..special.len() + 1 {
+        let next = if i < special.len() { special[i].at } else { d.len() }
+        while at < next {
+            if rest == 999999999 || boxes[rest].data.len() >= BLOCK { rest = boxes.len(); boxes.push(Box { kind: 0, data: Vec.new(), pals: Vec.new(), sizes: Vec.new() }) }
+            let n = std.num.min(next - at, BLOCK - boxes[rest].data.len())
+            boxes[rest].data.push_bytes(d[at..at + n])
+            parts.push(Part { n, block: rest, w: 0, pal: 0 })
+            at = at + n
+        }
+        if i == special.len() { break }
+        let s = special[i]
+        if s.kind == 3 {
+            while at < s.at + s.n {
+                let n = std.num.min(s.at + s.n - at, 15360)
+                parts.push(Part { n, block: boxes.len(), w: 0, pal: 0 })
+                boxes.push(Box { kind: 3, data: d[at..at + n].to_vec(), pals: Vec.new(), sizes: Vec.new() })
+                at = at + n
+            }
+            continue
+        }
+        if s.kind == 4 {
+            while at < s.at + s.n {
+                if speech == 999999999 || boxes[speech].data.len() > 40000 { speech = boxes.len(); boxes.push(Box { kind: 4, data: Vec.new(), pals: Vec.new(), sizes: Vec.new() }) }
+                let to = at
+                while to < s.at + s.n && to - at < 48000 { let f = mouth.frame(d[0..s.at + s.n], to); to = if f == 0 { s.at + s.n } else { to + f } }
+                boxes[speech].data.push_bytes(d[at..to])
+                parts.push(Part { n: to - at, block: speech, w: 0, pal: 0 })
+                at = to
+            }
+            continue
+        }
+        if s.kind == 1 && (pictures == 999999999 || boxes[pictures].data.len() > 100000) {
+            pictures = boxes.len()
+            boxes.push(Box { kind: 1, data: Vec.new(), pals: Vec.new(), sizes: Vec.new() })
+        }
+        boxes[pictures].data.push_bytes(d[at..at + s.n])
+        if s.kind == 1 { boxes[pictures].pals.push_bytes(d[s.pal..s.pal + 1024]) }
+        boxes[pictures].sizes.push(eye.Piece { w: s.w, n: s.n, half: s.kind == 2 })
+        parts.push(Part { n: s.n, block: pictures, w: s.w | (if s.kind == 2 { 2147483648u64 } else { 0u64 }), pal: s.pal })
+        at = at + s.n
+    }
+    let z = std.tasks.par_map_dynamic(boxes, 1, |b| squeeze(b))
+    let index: Vec<u8> = Vec.new()
+    for p in parts { index.push_u32_le(p.n.to_u32()) }
+    for p in parts { index.push_u32_le(p.block.to_u32() + 1) }
+    for p in parts { index.push_u32_le(p.w.to_u32()) }
+    for p in parts { index.push_u32_le(p.pal.to_u32()) }
+    let first = lzma(index)
+    let o: Vec<u8> = b"SMALLERM".to_vec()
+    o.push_u64_le(d.len())
+    o.push_u64_le(sum(d))
+    o.push_u32_le((boxes.len() + 1).to_u32())
+    o.push_u32_le(parts.len().to_u32())
+    o.push_u32_le(first.len().to_u32())
+    o.push_u32_le(index.len().to_u32())
+    o.push_u32_le(0)
+    for i in 0..z.len() { o.push_u32_le(z[i].1.len().to_u32()); o.push_u32_le(boxes[i].data.len().to_u32()); o.push_u32_le(z[i].0.to_u32()) }
+    o.push_bytes(first)
+    for b in z { o.push_bytes(b.1) }
+    o
+}
+fn squeeze(b: Box) -> (u64, Vec<u8>) needs { Apple } { // what is no smaller, or does not come back, goes the ordinary way
+    if b.kind == 1 {
+        let z = eye.pack(b.data, b.pals, b.sizes)
+        let back: Vec<u8> = std.Vec.filled(b.data.len(), 0u8)
+        eye.unpack(z, b.pals, b.sizes, mut back)
+        if back == b.data && z.len() < b.data.len() { return (1, z) }
+    }
+    if b.kind == 3 {
+        let z = ear.pack(3, b.data)
+        if z.len() < b.data.len() && ear.unpack(3, z, b.data.len()) == b.data { return (3, z) }
+    }
+    if b.kind == 4 {
+        let z = mouth.pack(b.data)
+        let back: Vec<u8> = std.Vec.filled(b.data.len(), 0u8)
+        mouth.unpack(z, mut back)
+        if back == b.data && z.len() < b.data.len() { return (4, z) }
+    }
+    (0, lzma(b.data))
+}
+fn whole(path: str) -> (u64, u64) needs { std.sys.Fs, Apple, std.tasks.Tasks } fails { std.sys.IoError } {
+    let d = std.sys.Fs.read(path)?
+    if d.len() < 4096 || std.bytes.starts_with(d, b"SMALLER") || std.bytes.starts_with(d, b"OggS") || std.bytes.starts_with(d, b"SMALL") { return (d.len(), d.len()) }
+    let z = unreal(d)
+    if z.len() * 100 >= d.len() * 97 { return (d.len(), d.len()) }
+    let n = z.len()
+    std.sys.Fs.write_atomic(path, z)?
+    (d.len(), n)
+}
+
 pub fn main() fails { std.sys.IoError } {
     provide { std.sys.Host, Apple, std.tasks.PoolTasks } {
         let args = std.os.args()
+        if args.len() == 2 && args[0] == "--unreal" {
+            let files: Vec<str> = Vec.new()
+            walk(args[1], mut files)?
+            let r = std.tasks.par_map_dynamic(files, 1, |f| try { whole(f)? } catch { _ => (0u64, 0u64) })
+            let b = (0u64, 0u64)
+            for x in r { b = (b.0 + x.0, b.1 + x.1) }
+            std.sys.Stdio.write_out("files ${b.0} -> ${b.1}\n")?
+            return
+        }
         if args.len() != 2 || std.sys.Fs.exists("${args[1]}/small.store")? { std.sys.Stdio.write_out("small GAME DATA: once, on the copy inside an app\n")?; return }
         let files: Vec<str> = Vec.new()
         for a in args { walk(a, mut files)? }

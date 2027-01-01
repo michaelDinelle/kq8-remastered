@@ -3,6 +3,7 @@
 | | Licence | Where |
 |---|---|---|
 | [SDL 3.4.22](https://github.com/libsdl-org/SDL): windows, input, sound | [zlib](lib/SDL-LICENSE.txt) | `lib`, unchanged official builds without the parts not needed here |
+| [Blood](https://github.com/anomalyco/blood): the language of `blood`, and the small library its programs carry | [MIT](lib/BLOOD-LICENSE.txt) | in `lib/blood`, made from `blood` |
 
 Used while building and not included: [innoextract](https://constexpr.org/innoextract/), [FFmpeg](https://ffmpeg.org), [Capstone](https://www.capstone-engine.org), [pefile](https://github.com/erocarrera/pefile), [Pillow](https://python-pillow.org), [NumPy](https://numpy.org), and for Windows [Zig](https://ziglang.org).
 

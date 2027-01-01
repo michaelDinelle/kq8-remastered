@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 b=${BLOOD:-blood} to=../lib/blood
 mkdir -p $to
 $b check
-$b test ear
+$b test ear eye mouth
 $b build small.main --opt 3 --lto full -o $to/small
 strip $to/small && codesign -s - -f $to/small
 for t in mac: ios:ios-arm64 simulator:ios-sim-arm64; do

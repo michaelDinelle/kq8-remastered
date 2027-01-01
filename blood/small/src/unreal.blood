@@ -1,0 +1,143 @@
+namespace small
+
+// What is worth a closer look in a package of the Unreal Engine: voices and pictures
+
+@derive(Copy)
+struct Special { at: u64, n: u64, kind: u64, w: u64, pal: u64 } // kind 1 a picture, 2 the one before at half the size, 3 a sound of EA's (XA), 4 one that is MPEG
+
+fn index(d: [u8], mut at: u64) -> i64 { // the engine's own way to write a number
+    if at >= d.len() { return 0 }
+    let x = d[at].to_u64()
+    at = at + 1
+    let v = x & 63
+    if (x & 64) != 0 {
+        let s: u64 = 6
+        for _ in 0..4 {
+            if at >= d.len() { break }
+            let y = d[at].to_u64()
+            at = at + 1
+            v = v | (y & 127) << s
+            s = s + 7
+            if (y & 128) == 0 { break }
+        }
+    }
+    if (x & 128) != 0 { 0 - v.to_i64() } else { v.to_i64() }
+}
+fn count(d: [u8], mut at: u64) -> u64 { let n = index(d, mut at); if n < 0 { 0 } else { n.to_u64() } }
+struct Thing2 { class: i64, size: u64, at: u64 }
+
+fn skip_properties(d: [u8], names: Vec<str>, mut at: u64) -> (i64, i64) { // the format and the palette, if they are among them
+    let found = (0i64, 0i64)
+    while at + 8 < d.len() {
+        let n = index(d, mut at)
+        if n < 0 || n.to_u64() >= names.len() { at = d.len(); return found }
+        if names[n.to_u64()] == "None" { return found }
+        let info = d[at].to_u64()
+        at = at + 1
+        let kind = info & 15
+        if kind == 10 { let _s = index(d, mut at) }
+        let size: u64 = [1u64, 2, 4, 12, 16, 0, 0, 0][(info >> 4) & 7]
+        if ((info >> 4) & 7) == 5 { size = d[at].to_u64(); at = at + 1 }
+        if ((info >> 4) & 7) == 6 { size = d[at].to_u64() | d[at + 1].to_u64() << 8; at = at + 2 }
+        if ((info >> 4) & 7) == 7 { size = word(d, at); at = at + 4 }
+        if (info & 128) != 0 && kind != 3 { at = at + 1 }
+        if kind == 1 && names[n.to_u64()] == "Format" { found.0 = d[at].to_i64() }
+        if kind == 5 && names[n.to_u64()] == "Palette" { let o = at; found.1 = index(d, mut o) }
+        if kind != 3 { at = at + size }
+    }
+    found
+}
+
+fn specials(d: [u8]) -> Vec<Special> {
+    let out: Vec<Special> = Vec.new()
+    if d.len() < 64 || word(d, 0) != 2653586369 { return out }
+    let version = word(d, 4) & 65535
+    let names: Vec<str> = Vec.new()
+    let at = word(d, 16)
+    for _ in 0..word(d, 12) {
+        if at + 6 >= d.len() { return out }
+        let from = at
+        if version >= 64 { let n = index(d, mut at); from = at; at = at + n.to_u64() } else { while d[at] != 0 { at = at + 1 }; at = at + 1 }
+        names.push(std.text.from_utf8_lossy(d[from..at - 1]))
+        at = at + 4
+    }
+    let imports: Vec<i64> = Vec.new()
+    at = word(d, 32)
+    for _ in 0..word(d, 28) {
+        let _a = index(d, mut at)
+        let _b = index(d, mut at)
+        at = at + 4
+        imports.push(index(d, mut at))
+    }
+    let things: Vec<Thing2> = Vec.new()
+    at = word(d, 24)
+    for _ in 0..word(d, 20) {
+        let class = index(d, mut at)
+        let _s = index(d, mut at)
+        at = at + 4
+        let _n = index(d, mut at)
+        at = at + 4
+        let size = count(d, mut at)
+        let place = if size > 0 { count(d, mut at) } else { 0 }
+        if place + size > d.len() { return out }
+        things.push(Thing2 { class, size, at: place })
+    }
+    for t in things {
+        if t.class >= 0 || t.size == 0 { continue }
+        let c = names[imports[(0 - t.class - 1).to_u64()].to_u64()].clone()
+        let end = t.at + t.size
+        let o = t.at
+        if c == "Sound" || c == "Music" {
+            let _p = skip_properties(d, names, mut o)
+            let f = index(d, mut o)
+            if f < 0 || f.to_u64() >= names.len() { continue }
+            if names[f.to_u64()] == "mp2" {
+                for from in o..std.num.min(o + 40, end) {
+                    if mouth.frame(d[0..end], from) > 0 { out.push(Special { at: from, n: end - from, kind: 4, w: 0, pal: 0 }); break }
+                }
+            }
+            if names[f.to_u64()] != "XA" { continue }
+            o = o + 28
+            let n = count(d, mut o)
+            if n % 15 == 0 && n > 300 && o + n <= end { out.push(Special { at: o, n, kind: 3, w: 0, pal: 0 }) }
+        } else if c == "Texture" {
+            let p = skip_properties(d, names, mut o)
+            if p.0 != 0 || p.1 <= 0 || p.1.to_u64() > things.len() { continue }
+            let q = things[p.1.to_u64() - 1].at
+            let _pp = skip_properties(d, names, mut q)
+            if index(d, mut q) != 256 || q + 1024 > d.len() { continue }
+            let many = d[o].to_u64()
+            o = o + 1
+            let before = (0u64, 0u64)
+            for _ in 0..many {
+                if version >= 63 { o = o + 4 }
+                if o + 20 >= end { break }
+                let n = count(d, mut o)
+                let from = o
+                o = o + n
+                if o + 10 > end { break }
+                let w = word(d, o)
+                let h = word(d, o + 4)
+                o = o + 10
+                if n != w * h || n < 64 || w > 4096 { before = (0u64, 0u64); continue }
+                out.push(Special { at: from, n, kind: if before.0 == w * 2 && before.1 == h * 2 { 2 } else { 1 }, w, pal: q })
+                before = (w, h)
+            }
+        }
+    }
+    let order: Vec<(u64, u64)> = Vec.new()
+    for i in 0..out.len() { order.push((out[i].at, i)) }
+    order.sort()
+    let clean: Vec<Special> = Vec.new() // nothing may lie over anything else, and a copy comes right after its picture
+    let last: u64 = 0
+    let chain = false
+    for k in order {
+        let s = out[k.1]
+        if s.at < last || s.pal > 0 && s.pal < s.at + s.n && s.pal + 1024 > s.at { chain = false; continue }
+        if s.kind == 2 && !chain { continue }
+        chain = s.kind < 3
+        last = s.at + s.n
+        clean.push(s)
+    }
+    clean
+}

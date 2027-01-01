@@ -149,7 +149,7 @@ pub struct Ear {
     node: u64, p: u32, loud: u64
     low: [f32; 4], high: [f32; 4], cut: [f32; 4], mu: [f32; 4], inv: [f32; 4]
 }
-fn squash(d: i32) -> i32 { // 16 bits
+pub fn squash(d: i32) -> i32 { // 16 bits
     if d > 2047 { return 65500 }
     if d < -2047 { return 36 }
     let f = d & 127
@@ -358,14 +358,23 @@ fn Ear.learn(mut m: Ear, y: u32) {
 }
 
 // --- the arithmetic coder, both ways ---
-struct Coder { pack: bool, x1: u32, x2: u32, x: u32, at: u64, out: Vec<u8> }
-fn Coder.next(mut k: Coder, src: [u8]) -> u32 {
+pub struct Coder { pack: bool, x1: u32, x2: u32, x: u32, at: u64, out: Vec<u8> }
+pub fn Coder.new(pack: bool, src: [u8]) -> Coder { // unpacking begins with the first four bytes of SRC
+    let k = Coder { pack, x1: 0, x2: 4294967295, x: 0, at: 0, out: Vec.new() }
+    if !pack { for _ in 0..4 { k.x = (k.x << 8) | Coder.next(mut k, src) } }
+    k
+}
+pub fn Coder.end(mut k: Coder) -> Vec<u8> {
+    k.out.push_u32_be(k.x1)
+    std.mem.take(mut k.out)
+}
+pub fn Coder.next(mut k: Coder, src: [u8]) -> u32 {
     let b: u32 = if k.at < src.len() { src[k.at].to_u32() } else { 0 }
     k.at = k.at + 1
     b
 }
 @overflow(wrap)
-fn Coder.bit(mut k: Coder, src: [u8], p: u32, y: u32) -> u32 { // packing: y goes in; unpacking: it comes out
+pub fn Coder.bit(mut k: Coder, src: [u8], p: u32, y: u32) -> u32 { // packing: y goes in; unpacking: it comes out
     let mid = k.x1 + ((k.x2 - k.x1) >> 16) * p
     let b: u32 = if k.pack { y } else if k.x <= mid { 1 } else { 0 }
     if b == 1 { k.x2 = mid } else { k.x1 = mid + 1 }
@@ -497,8 +506,7 @@ pub fn Run.code(mut r: Run, src: [u8], byte: u32) -> u32 { // packing: BYTE goes
 pub fn pack(kind: u8, src: [u8]) -> Vec<u8> {
     let r = Run.new(kind, src.len(), true)
     for b in src { let _b = Run.code(mut r, src, b.to_u32()) }
-    r.k.out.push_u32_be(r.k.x1)
-    std.mem.take(mut r.k.out)
+    Coder.end(mut r.k)
 }
 pub fn unpack(kind: u8, src: [u8], n: u64) -> Vec<u8> {
     let r = Run.new(kind, n, false)

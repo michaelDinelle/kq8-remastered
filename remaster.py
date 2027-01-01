@@ -296,13 +296,13 @@ def draw(py):
         (ART / 'done').touch()
 
 
-def convert_films(py):
-    if newer(FILMS / 'done', ROOT / 'tools/films.py'):
+def convert_films(py, system):
+    if newer(FILMS / system / 'done', ROOT / 'tools/films.py'):
         return
     need('ffmpeg')
     with step('Converting the three films'):
-        run(py, ROOT / 'tools/films.py', GAME, FILMS)
-        (FILMS / 'done').touch()
+        run(py, ROOT / 'tools/films.py', GAME, FILMS / system, system)
+        (FILMS / system / 'done').touch()
 
 
 def film_previews(py, program):
@@ -315,10 +315,10 @@ def film_previews(py, program):
 
 
 # --- the finished app ---
-def fill(to, py, packed=True):
+def fill(to, py, packed=True, system='apple'):
     """What every app holds: the archives of the worlds, which are only read; the rest of the game, copied out at the first start; and what was made here."""
     clone = ['cp', '-cR'] if HOST == 'mac' else None
-    for a, b in ((GAME, 'game'), (ART / 'game', 'art'), (FILMS, 'films'), (PREVIEWS, 'previews')):
+    for a, b in ((GAME, 'game'), (ART / 'game', 'art'), (FILMS / system, 'films'), (PREVIEWS, 'previews')):
         shutil.rmtree(to / b, ignore_errors=True)
         run(*clone, a, to / b) if clone else shutil.copytree(a, to / b)
         (to / b / 'done').unlink(missing_ok=True)
@@ -328,7 +328,8 @@ def fill(to, py, packed=True):
     for f in (to / 'game').glob('W32*.dll'):  # the films in their old form: they are in 'films' now
         f.unlink()
     if packed:  # less than half as large, and the same to the bit: see blood/small
-        run(ROOT / 'lib/blood/small', to / 'game', to / 'data')
+        small = shutil.copy(ROOT / 'lib/blood/small', BUILD)  # a copy, because macOS does not let a program run that came with a downloaded ZIP
+        run(small, to / 'game', to / 'data')
 
 
 def pack_mac(py, exe, archs):
@@ -363,7 +364,7 @@ def pack_windows(py, exe):
         new.mkdir(parents=True)
         shutil.copy(exe, new / f'{NAME}.exe')
         shutil.copy(ROOT / 'lib/windows/SDL3.dll', new)
-        fill(new, py, False)
+        fill(new, py, False, 'windows')
         shutil.rmtree(out, ignore_errors=True)
         new.rename(out)
     return out / f'{NAME}.exe'
@@ -442,7 +443,7 @@ def main():
     unpack(copy)
     translate(py)
     draw(py)
-    convert_films(py)
+    convert_films(py, 'windows' if o.target == 'windows' else 'apple')
     archs = ['arm64', 'x86_64'] if o.universal else [platform.machine()]
     here = (lambda: build_mac(archs)) if HOST == 'mac' else (lambda: build_windows(py))
     if o.target == 'mac':

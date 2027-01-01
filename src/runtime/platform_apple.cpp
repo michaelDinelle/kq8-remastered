@@ -72,7 +72,7 @@ void renew_folder(const std::string &from, const std::string &to) { // only what
         struct stat s, t;
         if (stat(a.c_str(), &s) || lstat(b.c_str(), &t)) continue;
         if (S_ISDIR(s.st_mode) && S_ISDIR(t.st_mode)) renew_folder(a, b);
-        if (!S_ISREG(s.st_mode) || !S_ISREG(t.st_mode) || t.st_size <= s.st_size || size_packed(a.c_str(), s.st_size) != t.st_size) continue;
+        if (!S_ISREG(s.st_mode) || !S_ISREG(t.st_mode) || t.st_size <= s.st_size || size_packed(a.c_str(), s.st_size) != size_packed(b.c_str(), t.st_size)) continue;
         if (!same_inside(a.c_str(), b.c_str())) continue;
         std::string part = b + ".new";
         unlink(part.c_str());

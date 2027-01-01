@@ -11,6 +11,7 @@ Packed_ look_packed(const char *path);                           // none if this
 int64_t packed_size(const Packed &);                             // how long it really is
 bool is_sound(const Packed &);                                   // slow to unpack
 bool read_packed(Packed &, int64_t at, uint8_t *to, int64_t n);  // a part of it
+bool read_whole(const char *path, std::vector<uint8_t> &);        // any file, all at once; false if there is none
 FILE *open_packed(const char *path);                             // to read; any other file as fopen(path, "rb") does
 int64_t size_packed(const char *path, int64_t size);             // how long it really is; size: what the system says
 bool same_inside(const char *a, const char *b);                  // whatever way each of them is packed
@@ -28,3 +29,6 @@ bool copy_packed(const char *from, const char *to);    // false if it is an ordi
 bool copy_ticket(FILE *in, FILE *out);                 // false if an archive has the real thing here
 void unpack_here(const char *path);                    // before somebody writes to it
 void shrink_folder(const std::string &folder);         // gives tickets for what an older version left there
+
+void level_begins(const std::string &name, const std::string &root, const std::string &hints); // gets ready what it will read
+void level_there();                                                                            // and throws out what it has read

@@ -3,8 +3,10 @@
 #include "pack.h"
 #include <SDL3/SDL.h>
 #include <condition_variable>
+#include <filesystem>
 #include <map>
 #include <mutex>
+#include <thread>
 #include <atomic>
 #include <stdarg.h>
 #include <sys/stat.h>
@@ -264,7 +266,7 @@ static void on_crash(int kind, uint64_t address) {
 }
 
 static void load_image(const char *path) {
-    FILE *f = fopen(path, "rb");
+    FILE *f = open_packed(path);
     if (!f) fatal("cannot open %s", path);
     std::vector<u8> d;
     fseek(f, 0, SEEK_END);
@@ -316,6 +318,7 @@ static std::string home() {
 #endif
     for (const char *film : {"W32opn_1", "W32mdl_1", "W32ndg_1"}) // the old films: they play from the app, and folders from before still hold them
         if (!access((in + "films/" + film + ".mp4").c_str(), R_OK)) unlink((h + "/" + film + ".dll").c_str());
+    packed_store = in + "data/small.store";
     renew_folder(in + "game", h);
     if (!link_folder(in + "data", h + "/data")) data_dir = in + "data"; // every start: the app may have moved
     if (!copy_folder(in + "art", h)) logf_("cannot copy the new pictures\n"); // so an older folder gets them too
@@ -362,6 +365,11 @@ int main(int argc, char **argv) {
     trace = getenv("KQ_TRACE");
     if (!map_memory((void *)MB, MEMORY)) fatal("no memory for the game at %p", (void *)MB);
     watch_crashes(on_crash);
+    if (packed_store.empty()) packed_store = game_dir + "/data/small.store";
+    if (argc < 2) std::thread([] { // what an older version copied out of the archives of the worlds
+        for (auto &e : std::filesystem::directory_iterator(packed_store.substr(0, packed_store.rfind('/')), std::filesystem::directory_options::skip_permission_denied))
+            if (e.is_directory()) shrink_folder(real_path(game_dir + "/" + e.path().filename().string()));
+    }).detach();
     load_image((game_dir + "/Mask.exe").c_str());
     // How near two edges of the ground must be to be one, under a shadow. Sierra asked for less than the numbers can
     // hold there, so shadows vanished now and then.

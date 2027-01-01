@@ -1,0 +1,6 @@
+// What the game calls while it plays: a library for C, for Mac, iPad and iPhone
+Package {
+    name: "live"
+    deps: [Dep { name: "ear", source: .Path { path: "../ear" } }]
+    ffi: Ffi { symbols: ["small_unpack_sound", "small_heard"] }
+}

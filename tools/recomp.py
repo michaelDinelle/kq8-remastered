@@ -67,6 +67,8 @@ WRAPPED = {
     0x44D9F0: 'draw_particle',
     0x404730: 'draw_building',
     0x536040: 'sim_step',
+    0x546A90: 'decode_sound',
+    0x49C030: 'explode',
 }  # implemented in src/, may call the original as f_<address>_game
 REPLACED = {0x4821E0: 'play_avi'}  # game functions implemented in src/ instead
 pe = pefile.PE(exe)

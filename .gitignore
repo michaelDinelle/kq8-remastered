@@ -1,6 +1,6 @@
 # Everything that is made from your copy of the game stays on your computer.
 /build/
-/King's Quest 8.app/
+/*.app/
 /King's Quest 8/
 *.exe
 !/lib/windows/*
@@ -12,3 +12,4 @@ __pycache__/
 .DS_Store
 .ruff_cache/
 xcshareddata/
+blood/target/

@@ -216,7 +216,7 @@ def build_mac(archs):
         ]
         objects = compile_all(BUILD / 'mac' / a, ['clang++'], flags, True)
         exe = BUILD / 'mac' / a / 'kq8'
-        if not newer(exe, *objects):
+        if not newer(exe, *objects, ROOT / 'lib/blood/mac.a'):
             system = [x for f in ('OpenGL', 'AppKit', 'AVFoundation', 'CoreMedia', 'CoreVideo') for x in ('-framework', f)] + ['-lcompression']
             run(
                 'clang++',
@@ -224,6 +224,7 @@ def build_mac(archs):
                 '-o',
                 exe,
                 *objects,
+                *([ROOT / 'lib/blood/mac.a', '-Wl,-w'] if a == 'arm64' else []),  # made for a newer macOS than ours, but pack.cpp fills the gap
                 f'-F{BUILD}/mac',
                 '-framework',
                 'SDL3',
@@ -251,7 +252,7 @@ def build_ipad(sim):
     objects = compile_all(BUILD / 'ipad' / ('simulator' if sim else 'objects'), ['clang++'], flags, True)
     lib = BUILD / 'ipad' / 'libkq8.a'
     lib.unlink(missing_ok=True)
-    run('ar', 'rcs', lib, *objects)
+    run('libtool', '-static', '-no_warning_for_no_symbols', '-o', lib, *objects, ROOT / 'lib/blood' / ('simulator.a' if sim else 'ios.a'))
 
 
 def build_windows(py):
@@ -326,12 +327,11 @@ def fill(to, py, packed=True):
     run(py, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import defaults; defaults.apply(sys.argv[2])', ROOT / 'tools', to / 'game')
     for f in (to / 'game').glob('W32*.dll'):  # the films in their old form: they are in 'films' now
         f.unlink()
-    if packed:  # smaller, and the same to the bit
-        for d in ('game', 'data'):
-            run(sys.executable, '-I', ROOT / 'tools/pack.py', to / d, '.kqs', '.aud', '.vol', '.001', '.pbm', '.ppl')
+    if packed:  # less than half as large, and the same to the bit: see blood/small
+        run(ROOT / 'lib/blood/small', to / 'game', to / 'data')
 
 
-def pack_mac(py, exe):
+def pack_mac(py, exe, archs):
     app, new = ROOT / f'{NAME}.app', BUILD / 'mac' / 'new.app'
     with step(f'Putting together {app.name}'):
         shutil.rmtree(new, ignore_errors=True)
@@ -347,7 +347,7 @@ def pack_mac(py, exe):
         if set(want) < set(has):
             run('lipo', lib, *(y for a in want for y in ('-extract', a)), '-output', lib)
         shutil.copy(ART / 'icon.icns', new / 'Contents/Resources')
-        fill(new / 'Contents/Resources', py)
+        fill(new / 'Contents/Resources', py, archs == ['arm64'])  # Blood does not know Intel Macs
         for part in ('Contents/Frameworks/SDL3.framework', ''):
             run('codesign', '-s', '-', '-f', new / part)
         run('codesign', '--verify', '--deep', '--strict', new)
@@ -448,7 +448,7 @@ def main():
     if o.target == 'mac':
         exe = build_mac(archs)
         film_previews(py, lambda: exe)
-        made = pack_mac(py, exe)
+        made = pack_mac(py, exe, archs)
     elif o.target == 'windows':
         exe = build_windows(py)
         film_previews(py, here)

@@ -199,6 +199,14 @@ static GFile *gf(u32 h) {
     u32 i = (h - FBASE) / 32;
     return h >= FBASE && i < files.size() && files[i].f ? &files[i] : nullptr;
 }
+void f_49c030_game(Ctx *c);
+void explode(Ctx *c) { // PKWARE's: ecx and edx read and write with the two files that the second argument points to. 0: all went well
+    u32 files = M32(c->r[ESP] + 8);
+    GFile *in = gf(M32(files)), *out = gf(M32(files + 4));
+    if (!in || !out || !copy_ticket(in->f, out->f)) return f_49c030_game(c);
+    c->r[EAX] = 0;
+    c->r[ESP] += 12;
+}
 static u32 strtok_pos;
 static u32 off(u32 base, const char *p, const char *b) { return p ? base + (u32)(p - b) : 0; }
 struct Find {
@@ -496,6 +504,7 @@ void init_crt() {
             }
             struct stat st;
             if (!stat(p.c_str(), &st) && S_ISDIR(st.st_mode)) return 0;
+            if (mode != "r" && mode != "w") unpack_here(p.c_str());
             FILE *f = mode == "r" ? open_packed(p.c_str()) : fopen(p.c_str(), (mode + 'b').c_str()); // lines are handled here; Windows would do it a second time
             if (trace) logf_("fopen %s %s -> %p\n", p.c_str(), mode.c_str(), f);
             if (!f) return 0;

@@ -6,6 +6,7 @@
 #include <pthread.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <algorithm>
 #include <vector>
 
 void quit_game(int code);
@@ -81,6 +82,8 @@ struct Handle {
     std::vector<std::pair<std::string, struct stat>> v;
     size_t i;
     u32 fn, arg;
+    Packed_ small; // a file of ours that is packed, and where its reader is
+    int64_t at;
 };
 static std::vector<Handle *> hs{nullptr};
 static u32 add(Handle *h) {
@@ -101,8 +104,20 @@ struct View {
     int fd;
     u32 n, off;
     bool wr;
+    Arriving *rest; // what is still being unpacked
 };
 static std::vector<View> views;
+void f_546a90_game(Ctx *c);
+static void wait_for_view(u32 p, u32 n) {
+    for (View &v : views)
+        if (v.rest && p >= v.p && p - v.p < v.n) return wait_for(v.rest, p - v.p, n);
+}
+void decode_sound(Ctx *c) { // thiscall (where to, first sample, how many); ecx the sound. Sierra's only way from packed to real sound, a piece at a time
+    u32 s = c->r[ECX], first = M32(c->r[ESP] + 8), n = std::min(M32(c->r[ESP] + 12), M32(s + 0x18) - first);
+    u32 each = M32(s + 0x24) ? M16(s + 6) : M16(s + 0x10);
+    if (first < M32(s + 0x18)) wait_for_view(M32(s + 0x28) + first * each, n * each);
+    f_546a90_game(c);
+}
 static thread_local Handle *self_thread;
 
 static void nap(u32 us) {
@@ -234,21 +249,26 @@ void init_kernel() {
             if (disp == 5) fl |= O_TRUNC;
             std::string p = host_path(S(n));
             struct stat st = {};
-            int fd = !stat(p.c_str(), &st) && S_ISDIR(st.st_mode) ? -1 : fl != O_RDONLY ? -1 : open_packed_fd(p.c_str());
-            if (fd < 0 && !S_ISDIR(st.st_mode)) fd = open(p.c_str(), fl | O_BINARY, 0644);
+            int fd = !stat(p.c_str(), &st) && S_ISDIR(st.st_mode) ? -1 : -1;
+            if (fl == O_RDWR || fl == O_WRONLY) unpack_here(p.c_str());
+            Packed_ small = fl == O_RDONLY && !S_ISDIR(st.st_mode) ? look_packed(p.c_str()) : nullptr;
+            if (!small && !S_ISDIR(st.st_mode)) fd = open(p.c_str(), fl | O_BINARY, 0644);
             if (trace) logf_("CreateFile %s -> %d\n", p.c_str(), fd);
-            if (fd < 0) {
+            if (fd < 0 && !small) {
                 last_error = 2;
                 return ~0u;
             }
             last_error = 0;
-            return add(new Handle{Handle::File, fd});
+            auto *x = new Handle{Handle::File, fd};
+            if (small) soon(small, p, game_dir);
+            x->small = small;
+            return add(x);
         });
     STD(
         "CloseHandle", (u32 h)->u32 {
             Handle *x = get(h);
             if (!x) return 0;
-            if (x->k == Handle::File || x->k == Handle::Mapping) close(x->fd);
+            if ((x->k == Handle::File || x->k == Handle::Mapping) && x->fd >= 0) close(x->fd);
             hs[(h - 0x1000) / 4] = nullptr;
             if (x->k != Handle::Thread) delete x;
             return 1;
@@ -257,7 +277,12 @@ void init_kernel() {
         "ReadFile", (u32 h, u32 b, u32 n, u32 r, u32)->u32 {
             Handle *x = get(h);
             if (!x) return 0;
-            ssize_t k = read(x->fd, S(b), n);
+            ssize_t k;
+            if (x->small) {
+                k = std::clamp<int64_t>(packed_size(*x->small) - x->at, 0, n);
+                read_packed(*x->small, x->at, (uint8_t *)S(b), k) ? (void)(x->at += k) : (void)(k = -1);
+            } else
+                k = read(x->fd, S(b), n);
             if (r) M32(r) = k < 0 ? 0 : (u32)k;
             return k >= 0;
         });
@@ -272,14 +297,16 @@ void init_kernel() {
     STD(
         "SetFilePointer", (u32 h, u32 o, u32, u32 w)->u32 {
             Handle *x = get(h);
+            if (x && x->small) return (u32)(x->at = std::max<int64_t>((s32)o + (w == SEEK_CUR ? x->at : w == SEEK_END ? packed_size(*x->small) : 0), 0));
             return x ? (u32)lseek(x->fd, (s32)o, w) : ~0u;
         });
     STD(
         "GetFileSize", (u32 h, u32 hi)->u32 {
             Handle *x = get(h);
             struct stat st;
+            if (hi && x) M32(hi) = 0;
+            if (x && x->small) return (u32)packed_size(*x->small);
             if (!x || fstat(x->fd, &st)) return ~0u;
-            if (hi) M32(hi) = 0;
             return (u32)st.st_size;
         });
     STD(
@@ -291,17 +318,28 @@ void init_kernel() {
     STD(
         "CreateFileMappingA", (u32 h, u32, u32, u32, u32, u32)->u32 {
             Handle *x = get(h);
-            return x ? add(new Handle{Handle::Mapping, dup(x->fd)}) : 0;
+            if (!x) return 0;
+            auto *m = new Handle{Handle::Mapping, x->small ? -1 : dup(x->fd)};
+            m->small = x->small;
+            return add(m);
         });
     STD(
         "MapViewOfFile", (u32 h, u32 acc, u32, u32 o, u32 n)->u32 {
             Handle *x = get(h);
             struct stat st;
+            if (x && x->small) { // a sound may take a moment: the game gets its place in memory at once, and wait_for_view() sees to the rest
+                if (!n) n = (u32)packed_size(*x->small) - o;
+                u32 p = gmalloc(n);
+                bool later = is_sound(*x->small) && !o && n == packed_size(*x->small);
+                if (!later) read_packed(*x->small, o, (uint8_t *)S(p), n);
+                views.push_back({p, -1, n, o, false, later ? arrive(x->small, (uint8_t *)S(p)) : nullptr});
+                return p;
+            }
             if (!x || fstat(x->fd, &st)) return 0;
             if (!n) n = (u32)st.st_size - o;
             u32 p = gmalloc(n);
             pread(x->fd, S(p), n, o);
-            views.push_back({p, dup(x->fd), n, o, (acc & 2) != 0});
+            views.push_back({p, dup(x->fd), n, o, (acc & 2) != 0, nullptr});
             return p;
         });
     STD(
@@ -309,8 +347,9 @@ void init_kernel() {
             for (size_t i = 0; i < views.size(); i++)
                 if (views[i].p == p) {
                     View v = views[i];
+                    if (v.rest) stop(v.rest);
                     if (v.wr) pwrite(v.fd, S(p), v.n, v.off);
-                    close(v.fd);
+                    if (v.fd >= 0) close(v.fd);
                     gfree(p);
                     views.erase(views.begin() + i);
                     return 1;
@@ -337,6 +376,7 @@ void init_kernel() {
         "CopyFileA", (u32 a, u32 b, u32 ex)->u32 {
             std::string d = host_path(S(b));
             if (ex && !access(d.c_str(), F_OK)) return 0;
+            if (copy_packed(host_path(S(a)).c_str(), d.c_str())) return 1;
             FILE *i = open_packed(host_path(S(a)).c_str());
             if (!i) return 0;
             FILE *o = fopen(d.c_str(), "wb");

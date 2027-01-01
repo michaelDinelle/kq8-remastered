@@ -1,0 +1,16 @@
+namespace live
+
+extern service Listener { fn heard(who: u64, bytes: u64) -> bool = "small_heard" }
+
+// Unpacks a sound into DST while somebody may already be playing its beginning. Every now and then it tells WHO how far it is, and
+// stops if the answer is false. Gives back how many bytes are there.
+@export("small_unpack_sound")
+pub fn unpack_sound(kind: u8, src: [u8], mut dst: [u8], who: u64) -> u64 needs { Listener } {
+    let r = ear.Run.new(kind, dst.len(), false)
+    ear.Run.open(mut r, src)
+    for i in 0..dst.len() {
+        dst[i] = ear.Run.code(mut r, src, 0).to_u8()
+        if (i & 4095) == 4095 && !Listener.heard(who, i + 1) { return i + 1 }
+    }
+    dst.len()
+}

@@ -1,0 +1,67 @@
+namespace small
+
+// PKWARE's "implode" of 1989, in which Sierra's archives are packed: reading it, and the shortest way to write something it can read
+
+struct Code { count: [u32; 14], symbol: Vec<u32> }
+fn Code.new(rep: [u8]) -> Code {
+    let long: Vec<u64> = Vec.new()
+    for r in rep { for _ in 0..(r >> 4).to_u64() + 1 { long.push((r & 15).to_u64()) } }
+    let c = Code { count: [0; 14], symbol: std.Vec.filled(long.len(), 0u32) }
+    for l in long { c.count[l] = c.count[l] + 1 }
+    let at: [u64; 15] = [0; 15]
+    for i in 1..13 { at[i + 1] = at[i] + c.count[i].to_u64() }
+    for i in 0..long.len() {
+        let l = long[i]
+        c.symbol[at[l]] = i.to_u32()
+        at[l] = at[l] + 1
+    }
+    c
+}
+struct Bits { at: u64, over: bool }
+fn Bits.one(mut b: Bits, d: [u8]) -> u32 {
+    let i = b.at >> 3
+    if i >= d.len() { b.over = true; return 0 }
+    let r = (d[i].to_u32() >> (b.at & 7).to_u32()) & 1
+    b.at = b.at + 1
+    r
+}
+fn Bits.many(mut b: Bits, d: [u8], n: u32) -> u32 {
+    let r: u32 = 0
+    for i in 0..n { r = r | Bits.one(mut b, d) << i }
+    r
+}
+fn Bits.symbol(mut b: Bits, d: [u8], c: Code) -> u32 {
+    let code: u32 = 0
+    let first: u32 = 0
+    let at: u32 = 0
+    for l in 1..14 {
+        code = code | (Bits.one(mut b, d) ^ 1)
+        let n = c.count[l]
+        if code < first + n { return c.symbol[(at + code - first).to_u64()] }
+        at = at + n
+        first = (first + n) << 1
+        code = code << 1
+    }
+    b.over = true
+    0
+}
+fn explode(d: [u8]) -> Option<Vec<u8>> {
+    if d.len() < 4 || d[0] != 0 || d[1] < 4 || d[1] > 6 { return .None }
+    let lengths = Code.new([2, 35, 36, 53, 38, 23])
+    let distances = Code.new([2, 20, 53, 230, 247, 151, 248])
+    let base: [u64; 16] = [3, 2, 4, 5, 6, 7, 8, 9, 10, 12, 16, 24, 40, 72, 136, 264]
+    let extra: [u32; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+    let b = Bits { at: 16, over: false }
+    let out: Vec<u8> = Vec.with_capacity(d.len() * 3)
+    while !b.over {
+        if Bits.one(mut b, d) == 0 { out.push(Bits.many(mut b, d, 8).to_u8()); continue }
+        let s = Bits.symbol(mut b, d, lengths).to_u64()
+        let n = base[s] + Bits.many(mut b, d, extra[s]).to_u64()
+        if n == 519 { return .Some(move out) }
+        let k: u32 = if n == 2 { 2 } else { d[1].to_u32() }
+        let back = (Bits.symbol(mut b, d, distances) << k | Bits.many(mut b, d, k)).to_u64() + 1
+        if back > out.len() { return .None }
+        for _ in 0..n { let x = out[out.len() - back]; out.push(x) }
+    }
+    .None
+}

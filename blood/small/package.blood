@@ -1,0 +1,7 @@
+// Makes the files of a finished app small, without losing a bit
+Package {
+    name: "small"
+    entry: "small.main"
+    deps: [Dep { name: "ear", source: .Path { path: "../ear" } }]
+    ffi: Ffi { symbols: ["compression_encode_buffer", "compression_decode_buffer"], macos: Link { libs: ["compression"] } }
+}

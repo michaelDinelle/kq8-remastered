@@ -1,0 +1,213 @@
+namespace small
+
+// small GAME DATA: makes the files of a finished app small, in place. Everything is unpacked again and compared before it takes the place
+// of the old. src/runtime/pack.cpp reads all this while the game runs.
+//
+// Sounds stay files of their own, packed by ear: "SMALLERS", the real size (8 bytes), the sum of the real bytes (8), the real size of a
+// block and how many there are (4 each), the kind, how many bytes come first as they are, those, the packed size of each block (4), the blocks.
+//
+// All else goes into DATA/small.store, each thing only once, and leaves a ticket behind: "SMALLER!", the sum and the size (4) of what was
+// there. Sierra's archives (.vol) stay archives the game can walk through, with tickets inside.
+// The store: "SMALLERT", how many things (8), 0 (8), how many blocks (4), 0 (4); the packed and the real size of each block (4 each); the
+// blocks. The first one tells where things are: all sums, sorted (8), then all sizes, blocks and places (4 each).
+
+shareable extern service Apple {
+    fn encode(mut dst: [u8], src: [u8], @ptr scratch: Option<[u8]>, how: i32) -> std.ffi.CSize = "compression_encode_buffer"
+    fn decode(mut dst: [u8], src: [u8], @ptr scratch: Option<[u8]>, how: i32) -> std.ffi.CSize = "compression_decode_buffer"
+}
+const LZMA: i32 = 774
+const BLOCK: u64 = 1048576
+const SOUND: u64 = 524288
+
+fn lzma(src: [u8]) -> Vec<u8> needs { Apple } { // as it was if it does not help
+    let to: Vec<u8> = std.Vec.filled(src.len() + 1024, 0u8)
+    let n = Apple.encode(mut to, src, .None, LZMA).to_u64()
+    if n == 0 || n >= src.len() { return src.to_vec() }
+    to.truncate(n)
+    let back: Vec<u8> = std.Vec.filled(src.len(), 0u8)
+    if Apple.decode(mut back, to, .None, LZMA).to_u64() != src.len() || back != src { return src.to_vec() }
+    to
+}
+@overflow(wrap)
+fn sum(d: [u8]) -> u64 {
+    let h: u64 = 14695981039346656037
+    let i: u64 = 0
+    while i + 8 <= d.len() {
+        let w: u64 = 0
+        for j in 0..8 { w = w | d[i + j].to_u64() << (j * 8) }
+        h = (h ^ w) * 1099511628211
+        h = h ^ (h >> 29)
+        i = i + 8
+    }
+    while i < d.len() { h = (h ^ d[i].to_u64()) * 1099511628211; i = i + 1 }
+    h
+}
+fn pieces(n: u64, size: u64) -> Vec<(u64, u64)> {
+    let v: Vec<(u64, u64)> = Vec.new()
+    let at: u64 = 0
+    while at < n { v.push((at, std.num.min(n, at + size))); at = at + size }
+    v
+}
+fn sound(d: [u8]) -> Option<Vec<u8>> needs { std.tasks.Tasks } {
+    let kind: u8 = if d[8] == 29 { 2 } else { 1 }
+    let first: u64 = 14
+    let body = d[first..d.len()]
+    let p = pieces(body.len(), SOUND)
+    let z = std.tasks.par_map(p, |r| {
+        let s = ear.pack(kind, body[r.0..r.1])
+        if ear.unpack(kind, s, r.1 - r.0) == body[r.0..r.1] { s } else { let none: Vec<u8> = Vec.new(); none }
+    })
+    let o: Vec<u8> = b"SMALLERS".to_vec()
+    o.push_u64_le(d.len())
+    o.push_u64_le(sum(d))
+    o.push_u32_le(SOUND.to_u32())
+    o.push_u32_le(p.len().to_u32())
+    o.push(kind)
+    o.push(first.to_u8())
+    o.push_bytes(d[0..first])
+    for b in z { if b.len() == 0 { return .None }; o.push_u32_le(b.len().to_u32()) }
+    for b in z { o.push_bytes(b) }
+    .Some(move o)
+}
+fn is_sound(d: [u8]) -> bool { d.len() > 64 && d[0] == 13 && d[1] == 12 && d[2] == 'S' && d[3] == 'O' && d[4] == 'L' && (d[8] == 13 || d[8] == 29) }
+
+fn walk(dir: str, mut to: Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for e in std.sys.Fs.list(dir)? {
+        let p = "${dir}/${e.name}"
+        if e.kind is .Dir { walk(p, mut to)? } else if e.kind is .File { to.push(p) }
+    }
+}
+fn ending(p: str) -> str {
+    let d = std.bytes.of_str(p)
+    let i = d.len()
+    while i > 0 && d[i - 1] != '.' && d[i - 1] != '/' { i = i - 1 }
+    std.text.ascii_lower_str(std.text.from_utf8_lossy(d[i..d.len()]))
+}
+
+fn one(path: str) -> (u64, u64) needs { std.sys.Fs, std.tasks.Tasks } fails { std.sys.IoError } {
+    let d = std.sys.Fs.read(path)?
+    let z = sound(d) ?? d.clone()
+    if z.len() * 100 >= d.len() * 97 { return (d.len(), d.len()) }
+    let n = z.len()
+    std.sys.Fs.write_atomic(path, z)?
+    (d.len(), n)
+}
+
+// --- the store ---
+struct Thing { data: Vec<u8>, sum: u64, order: str, block: u32, at: u32 }
+fn ticket(mut to: Vec<u8>, t: Thing) {
+    to.push_bytes(b"SMALLER!")
+    to.push_u64_le(t.sum)
+    to.push_u32_le(t.data.len().to_u32())
+}
+fn word(d: [u8], at: u64) -> u64 { d[at].to_u64() | d[at + 1].to_u64() << 8 | d[at + 2].to_u64() << 16 | d[at + 3].to_u64() << 24 }
+
+fn store(loose: Vec<str>, vols: Vec<str>, path: str) -> (u64, u64) needs { std.sys.Fs, Apple, std.tasks.Tasks } fails { std.sys.IoError } {
+    let was: u64 = 0
+    let all: Vec<Thing> = Vec.new()
+    for f in loose {
+        let d = std.sys.Fs.read(f)?
+        was = was + d.len()
+        all.push(Thing { sum: sum(d), order: "${ending(f)} ${f}", data: move d, block: 0, at: 0 }) // like beside like, and each world's together
+    }
+    let raw: Vec<Vec<u8>> = Vec.new()
+    for v in vols { let d = std.sys.Fs.read(v)?; was = was + d.len(); raw.push(move d) }
+    let spots: Vec<(u64, u64, u64)> = Vec.new() // archive, from, to
+    for v in 0..raw.len() {
+        let at: u64 = 8
+        while at + 24 < raw[v].len() {
+            let next = word(raw[v], at + 20)
+            if next <= at || next > raw[v].len() { return (was, was) } // not as expected: leave them all alone
+            spots.push((v, at, next))
+            at = next
+        }
+    }
+    let got = std.tasks.par_map_dynamic(spots, 16, |s| explode(raw[s.0][s.1 + 24..s.2]))
+    for i in 0..spots.len() {
+        let s = spots[i]
+        let d = if got[i] is .Some(g) { g.clone() } else { return (was, was) }
+        let name = raw[s.0][s.1..s.1 + 13]
+        let end: u64 = 0
+        while end < 13 && name[end] != 0 { end = end + 1 }
+        all.push(Thing { sum: sum(d), order: "${ending(std.text.from_utf8_lossy(name[0..end]))} ${vols[s.0]} ${i + 100000}", data: move d, block: 0, at: 0 })
+    }
+    let order: Vec<(str, u64)> = Vec.new()
+    for i in 0..all.len() { order.push((all[i].order.clone(), i)) }
+    order.sort()
+    let blocks: Vec<Vec<u8>> = [Vec.new()]
+    let seen: Map<(u64, u64), u64> = Map.new()
+    let sorted: Vec<(u64, u64)> = Vec.new()
+    let now: Vec<u8> = Vec.new()
+    for o in order {
+        let i = o.1
+        let key = (all[i].sum, all[i].data.len())
+        if (seen.get(key) ?? 999999999) != 999999999 { continue }
+        if now.len() > 0 && now.len() + all[i].data.len() > BLOCK { blocks.push(std.mem.take(mut now)) }
+        all[i].block = blocks.len().to_u32()
+        all[i].at = now.len().to_u32()
+        now.push_bytes(all[i].data)
+        seen.insert(key, i)
+        sorted.push((all[i].sum, i))
+    }
+    blocks.push(move now)
+    sorted.sort()
+    let index: Vec<u8> = Vec.new()
+    for s in sorted { index.push_u64_le(s.0) }
+    for s in sorted { index.push_u32_le(all[s.1].data.len().to_u32()) }
+    for s in sorted { index.push_u32_le(all[s.1].block) }
+    for s in sorted { index.push_u32_le(all[s.1].at) }
+    blocks[0] = move index
+    let z = std.tasks.par_map_dynamic(blocks, 1, |b| lzma(b))
+    let o: Vec<u8> = b"SMALLERT".to_vec()
+    o.push_u64_le(sorted.len())
+    o.push_u64_le(0)
+    o.push_u32_le(blocks.len().to_u32())
+    o.push_u32_le(0)
+    for i in 0..blocks.len() { o.push_u32_le(z[i].len().to_u32()); o.push_u32_le(blocks[i].len().to_u32()) }
+    for b in z { o.push_bytes(b) }
+    let small = o.len()
+    std.sys.Fs.write_atomic(path, o)?
+    for i in 0..loose.len() {
+        let t: Vec<u8> = Vec.new()
+        ticket(mut t, all[i])
+        small = small + t.len()
+        std.sys.Fs.write_atomic(loose[i], t)?
+    }
+    let i: u64 = 0
+    for v in 0..raw.len() {
+        let f = raw[v][0..8].to_vec()
+        while i < spots.len() && spots[i].0 == v {
+            f.push_bytes(raw[v][spots[i].1..spots[i].1 + 20])
+            f.push_u32_le((f.len() + 24).to_u32())
+            ticket(mut f, all[loose.len() + i])
+            i = i + 1
+        }
+        small = small + f.len()
+        std.sys.Fs.write_atomic(vols[v], f)?
+    }
+    (was, small)
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host, Apple, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 2 || std.sys.Fs.exists("${args[1]}/small.store")? { std.sys.Stdio.write_out("small GAME DATA: once, on the copy inside an app\n")?; return }
+        let files: Vec<str> = Vec.new()
+        for a in args { walk(a, mut files)? }
+        files.sort()
+        let vols: Vec<str> = Vec.new()
+        let sounds: Vec<str> = Vec.new()
+        let loose: Vec<str> = Vec.new()
+        for f in files {
+            let e = ending(f)
+            let d = std.sys.Fs.read(f)?
+            if e == "vol" { vols.push(f.clone()) } else if is_sound(d) { sounds.push(f.clone()) } else if d.len() > 200 && (e == "kqs" || e == "pbm" || e == "ppl" || e == "pft" || e == "pba" || e == "anm" || e == "bmp" || e == "aud" || e == "exe" || e == "msg" || std.text.starts_with(f, args[1])) { loose.push(f.clone()) }
+        }
+        let a = store(loose, vols, "${args[1]}/small.store")?
+        std.sys.Stdio.write_out("files ${a.0} -> ${a.1}\n")?
+        let r = std.tasks.par_map_dynamic(sounds, 1, |f| try { one(f)? } catch { _ => (0u64, 0u64) })
+        let b = (0u64, 0u64)
+        for x in r { b = (b.0 + x.0, b.1 + x.1) }
+        std.sys.Stdio.write_out("sounds ${b.0} -> ${b.1}\n")?
+    }
+}

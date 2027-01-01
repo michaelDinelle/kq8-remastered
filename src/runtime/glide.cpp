@@ -185,7 +185,6 @@ static void gl_init() {
         glVertexAttribPointer(i, sz[i], GL_FLOAT, 0, sizeof(V), (void *)(size_t)(o * 4));
         o += sz[i];
     }
-    glGenTextures(1, &lfbtex);
     glGenTextures(1, &white);
     glBindTexture(GL_TEXTURE_2D, white);
     u32 w = ~0u;
@@ -647,9 +646,11 @@ static void work(Ctx *c, void (*f)(Ctx *)) {
 }
 void f_426ee0_game(Ctx *c);
 void f_423f10_game(Ctx *c);
+void f_423c50_game(Ctx *c);
 void f_541780_game(Ctx *c);
 void save_game(Ctx *c) { work(c, f_426ee0_game); }
 void enter_world(Ctx *c) { work(c, f_423f10_game); }
+void begin_world(Ctx *c) { work(c, f_423c50_game); }
 void draw_all(Ctx *c) {
     static u64 last;
     if (at_work && SDL_GetTicks() - last < 30) {
@@ -719,11 +720,11 @@ static bool loading() {
     }
     return shot.empty();
 }
+void new_texture(GLuint &t);
 void show_frame(const void *px, int w, int h, int stride) {
     gl_init();
     static GLuint t;
-    if (!t) glGenTextures(1, &t);
-    glBindTexture(GL_TEXTURE_2D, t);
+    new_texture(t);
     glPixelStorei(GL_UNPACK_ROW_LENGTH, stride / 4);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
     swap_red_blue();
@@ -765,11 +766,18 @@ static void read_fb(u16 *d, u32 stride) {
             d[y * stride + x] = (c & 0xf8) << 8 | (c >> 5 & 0x7e0) | (c >> 19 & 31);
         }
 }
+// New pixels always go into a new texture. In the old one the whole game would wait until the graphics chip is done with it: loading a world
+// did that at every step of its progress bar.
+void new_texture(GLuint &t) {
+    if (t) glDeleteTextures(1, &t);
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+}
 static void draw_pixels(int x, int y, int w, int h, const std::vector<u32> &p) {
     flush();
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, RW, RH);
-    glBindTexture(GL_TEXTURE_2D, lfbtex);
+    new_texture(lfbtex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, p.data());
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

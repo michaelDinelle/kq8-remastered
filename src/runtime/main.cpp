@@ -1,9 +1,12 @@
 // Loads Mask.exe's image into guest memory and starts the translated code.
 #include "rt.h"
 #include "pack.h"
+#include "video.h"
 #include <SDL3/SDL.h>
 #include <condition_variable>
 #include <filesystem>
+#include <fstream>
+#include <future>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -265,6 +268,12 @@ static void on_crash(int kind, uint64_t address) {
     died(4);
 }
 
+void list_ahead(const std::string &root);
+// What every start reads, one file of each block: the other cores unpack them while the window opens.
+static const char *const first_files[] = {
+    "Mask.exe", "Maskstrt.bmp", "GAME/Resource/console1.pft", "GAME/Resource/kqGuiTag.TTAG", "GAME/Resource/black.ppl", "GAME/English/500.MSG",
+    "GAME/Kq/KqGui.kq", "GAME/8Gui/Menus.ppl", "GAME/8Gui/Main18.pbm", "GAME/8Gui/Cursgui.pba", "GAME/8Gui/45-line.pbm", "GAME/8Gui/gm_win2.pbm",
+    "GAME/8Gui/27.pft", "GAME/8Gui/20.pft", "GAME/8Gui/Mskcur.pba", "GAME/Sound/THEME.AUD"};
 static void load_image(const char *path) {
     FILE *f = open_packed(path);
     if (!f) fatal("cannot open %s", path);
@@ -290,6 +299,7 @@ static void load_image(const char *path) {
 // The game writes next to its own files: settings, saves, and each world as it is unpacked. An app must not change, so
 // on the first start it copies its files to the Library folder (sharing the disk space when it can); the big archives
 // are only read, and stay inside.
+static std::string app_is; // which app this is, if the folder has to learn from it
 static std::string home() {
     const char *base = SDL_GetBasePath(), *user = getenv("KQ_HOME");
     std::string in = base ? base : "", h = user ? user : own_folder(), part = h + ".new";
@@ -319,9 +329,18 @@ static std::string home() {
     for (const char *film : {"W32opn_1", "W32mdl_1", "W32ndg_1"}) // the old films: they play from the app, and folders from before still hold them
         if (!access((in + "films/" + film + ".mp4").c_str(), R_OK)) unlink((h + "/" + film + ".dll").c_str());
     packed_store = in + "data/small.store";
-    renew_folder(in + "game", h);
     if (!link_folder(in + "data", h + "/data")) data_dir = in + "data"; // every start: the app may have moved
-    if (!copy_folder(in + "art", h)) logf_("cannot copy the new pictures\n"); // so an older folder gets them too
+    struct stat st = {};
+    stat(packed_store.c_str(), &st);
+    app_is = in + " " + std::to_string(st.st_size) + " " + std::to_string(st.st_mtime);
+    std::string was;
+    std::getline(std::ifstream(h + "/renewed"), was);
+    if (was == app_is) {
+        app_is.clear(); // the folder has seen this app before
+    } else {
+        renew_folder(in + "game", h);
+        if (!copy_folder(in + "art", h)) logf_("cannot copy the new pictures\n"); // so an older folder gets them too
+    }
     if (std::string done = h + "/effects-on";
         access(done.c_str(),
                F_OK)) { // once: folders from before keep Sierra's light and shadow off; later it is the player's choice
@@ -357,6 +376,7 @@ int main(int argc, char **argv) {
     freopen((std::string(getenv("HOME")) + "/tmp/start.txt").c_str(), "w", stderr);
     setvbuf(stderr, nullptr, _IONBF, 0);
 #endif
+    wake_up();
     std::string where = argc > 1 ? argv[1] : home();
     if (game_dir = full_path(where); game_dir.empty() || chdir(game_dir.c_str())) {
         fprintf(stderr, "no such folder: %s\n", where.c_str());
@@ -366,14 +386,21 @@ int main(int argc, char **argv) {
     if (!map_memory((void *)MB, MEMORY)) fatal("no memory for the game at %p", (void *)MB);
     watch_crashes(on_crash);
     if (packed_store.empty()) packed_store = game_dir + "/data/small.store";
-    if (argc < 2) std::thread([] { // what an older version copied out of the archives of the worlds
+    if (!app_is.empty()) std::thread([] { // what an older version copied out of the archives of the worlds
         for (auto &e : std::filesystem::directory_iterator(packed_store.substr(0, packed_store.rfind('/')), std::filesystem::directory_options::skip_permission_denied))
             if (e.is_directory()) {
                 std::string world = real_path(game_dir + "/" + e.path().filename().string());
                 shrink_folder(world), renew_folder(e.path().string(), world);
             }
+        std::ofstream(game_dir + "/renewed") << app_is << "\n";
     }).detach();
-    load_image((game_dir + "/Mask.exe").c_str());
+#ifdef __APPLE__
+    list_ahead(game_dir);
+#endif
+    for (const char *f : first_files) fetch(game_dir + "/" + f);
+    auto image = std::async(std::launch::async, [] { load_image((game_dir + "/Mask.exe").c_str()); });
+    video_wake(); // takes as long as all the rest, and only this thread may do it
+    image.get();
     // How near two edges of the ground must be to be one, under a shadow. Sierra asked for less than the numbers can
     // hold there, so shadows vanished now and then.
     F32(0x5aff8c) = F32(0x5aff90) = F32(0x5aff84) = .1f;

@@ -375,7 +375,8 @@ void soon(Packed_ p, const std::string &path, const std::string &root) {
     size_t end = path.find('/', at);
     if (end == path.npos || !ready.insert(path.substr(0, end)).second) return;
     std::string world = path.substr(0, end);
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ // where one is, the others will be wanted too
+    bool all_worlds = !strcasecmp(world.c_str() + at, "GAME"); // what every world shares, first opened when the game starts: the menu goes first
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, all_worlds ? NSEC_PER_SEC / 2 : 0), dispatch_get_global_queue(all_worlds ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED, 0), ^{ // where one is, the others will be wanted too
         std::set<uint32_t> blocks;
         std::error_code none;
         for (auto &e : std::filesystem::recursive_directory_iterator(world, none)) {
@@ -385,7 +386,14 @@ void soon(Packed_ p, const std::string &path, const std::string &root) {
         }
         std::vector<uint32_t> v(blocks.begin(), blocks.end());
         const uint32_t *w = v.data();
-        dispatch_apply(v.size(), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(size_t i) { store.block(w[i]); });
+        dispatch_apply(v.size(), dispatch_get_global_queue(all_worlds ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED, 0), ^(size_t i) { store.block(w[i]); });
+    });
+}
+void fetch(std::string path) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        Packed_ p = look_packed(path.c_str());
+        if (p && p->how == 'T') store.block(p->in);
+        if (p && p->how == 'S' && p->starts.size() > 1) start_of(p);
     });
 }
 // A level reads hundreds of things from a dozen files, and always the same. HINTS says which, in their order: "=level", then lines with a
@@ -626,6 +634,7 @@ bool same_inside(const char *, const char *) { return false; }
 Arriving *arrive(Packed_, uint8_t *) { return nullptr; }
 void wait_for(Arriving *, int64_t, int64_t) {}
 void stop(Arriving *) {}
+void fetch(std::string) {}
 void soon(Packed_, const std::string &, const std::string &) {}
 bool copy_packed(const char *, const char *) { return false; }
 bool read_whole(const char *path, std::vector<uint8_t> &d) {

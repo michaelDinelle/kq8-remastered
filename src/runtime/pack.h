@@ -16,6 +16,7 @@ FILE *open_packed(const char *path);                             // to read; any
 int64_t size_packed(const char *path, int64_t size);             // how long it really is; size: what the system says
 bool same_inside(const char *a, const char *b);                  // whatever way each of them is packed
 
+void fetch(std::string path); // somebody will read it in a moment
 void soon(Packed_, const std::string &path, const std::string &root); // somebody opened it: get its world ready, if this is the first we see of it
 struct Arriving; // a whole file on its way into memory: the game goes on meanwhile, and waits only for the part it wants next
 Arriving *arrive(Packed_, uint8_t *to);

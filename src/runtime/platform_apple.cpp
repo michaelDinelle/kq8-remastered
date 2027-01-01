@@ -2,6 +2,7 @@
 #ifdef __APPLE__
 #include "platform.h"
 #include "pack.h"
+#include <objc/runtime.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <copyfile.h>
@@ -13,7 +14,13 @@
 #include <sys/clonefile.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <thread>
 #include <unistd.h>
+#if TARGET_OS_OSX
+#include <CoreGraphics/CoreGraphics.h>
+#include <OpenGL/OpenGL.h>
+#include <OpenGL/gl3.h>
+#endif
 
 bool map_memory(void *at, uint64_t size) {
     void *m = mmap(at, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
@@ -55,6 +62,33 @@ std::string own_folder() {
     std::string above = std::string(getenv("HOME")) + "/Library/Application Support";
     mkdir(above.c_str(), 0755); // an iPad starts without it
     return above + "/King's Quest 8";
+}
+// What macOS does when a window opens takes longer than all the rest. Other cores can do a part of it before it is asked for: the
+// graphics driver gets loaded for a context nobody uses, and the screens say what they can do.
+void wake_up() {
+#if TARGET_OS_OSX
+    if (Method m = class_getClassMethod(objc_getClass("NSWritingToolsCoordinator"), sel_registerName("isWritingToolsAvailable")))
+        method_setImplementation(m, (IMP) + [](id, SEL) -> bool { return false; }); // looked for at every start, for a menu that a game does not need
+    std::thread([] {
+        CGLPixelFormatAttribute want[] = {kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core, kCGLPFADoubleBuffer, kCGLPFAAccelerated, {}};
+        CGLPixelFormatObj f = nullptr;
+        CGLContextObj c = nullptr;
+        GLint n;
+        if (CGLChoosePixelFormat(want, &f, &n) || !f) return;
+        if (!CGLCreateContext(f, nullptr, &c)) {
+            CGLSetCurrentContext(c), glGetString(GL_VERSION), CGLSetCurrentContext(nullptr);
+            CGLDestroyContext(c);
+        }
+        CGLDestroyPixelFormat(f);
+    }).detach();
+    std::thread([] {
+        CGDirectDisplayID d[16];
+        uint32_t n = 0;
+        CGGetActiveDisplayList(16, d, &n);
+        for (uint32_t i = 0; i < n; i++)
+            if (CFArrayRef a = CGDisplayCopyAllDisplayModes(d[i], nullptr)) CFRelease(a);
+    }).detach();
+#endif
 }
 void remove_folder(const std::string &p) { removefile(p.c_str(), nullptr, REMOVEFILE_RECURSIVE); }
 bool copy_folder(const std::string &from, const std::string &to) {

@@ -7,6 +7,7 @@
 #include "touch.h"
 #include <SDL3/SDL.h>
 #include <deque>
+#include <future>
 #include <map>
 #include <unistd.h>
 
@@ -698,10 +699,20 @@ static void sleep_if_away() {
     logf_("back\n");
     if (playing && !scene && !menu_open) type_key(27); // back to a quiet menu, not into a fight
 }
+static std::future<void> sound_awake;
+void sound_ready() { if (sound_awake.valid()) sound_awake.wait(); }
+void video_wake() {
+    if (getenv("KQ_HIDDEN")) SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy"); // tests are never heard
+    if (!SDL_Init(SDL_INIT_VIDEO)) fatal("SDL: %s", SDL_GetError());
+#ifdef __APPLE__
+    auto how = std::launch::async; // the system's sound service takes its time: meanwhile the window opens
+#else
+    auto how = std::launch::deferred;
+#endif
+    sound_awake = std::async(how, [] { if (!SDL_Init(SDL_INIT_AUDIO)) logf_("no sound: %s\n", SDL_GetError()); });
+}
 void video_open() {
     if (win) return;
-    if (getenv("KQ_HIDDEN")) SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy"); // tests are never heard
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) fatal("SDL: %s", SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, PAD ? 3 : 4);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, PAD ? 0 : 1);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, PAD ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);

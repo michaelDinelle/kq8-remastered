@@ -71,6 +71,7 @@ WRAPPED = {
     0x49C030: 'explode',
     0x426EE0: 'save_game',
     0x423F10: 'enter_world',
+    0x423C50: 'begin_world',
     0x541780: 'draw_all',
 }  # implemented in src/, may call the original as f_<address>_game
 REPLACED = {0x4821E0: 'play_avi'}  # game functions implemented in src/ instead

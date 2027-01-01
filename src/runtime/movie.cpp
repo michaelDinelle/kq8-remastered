@@ -21,6 +21,7 @@ void play_avi(Ctx *c) { // thiscall (const char *file, int skippable); Sierra le
     SDL_AudioSpec spec;
     Uint8 *data;
     if (Uint32 n; m && (film_sound(file + ".m4a", spec, data, n) || SDL_LoadWAV((file + ".wav").c_str(), &spec, &data, &n))) { // short films: all the sound at once
+        sound_ready();
         if ((sound = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, 0, 0)))
             SDL_PutAudioStreamData(sound, data, (int)n);
         SDL_free(data);

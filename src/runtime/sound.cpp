@@ -1,5 +1,6 @@
 // DirectSound buffers mixed with SDL audio, plus the WinMM timer and joystick calls.
 #include "rt.h"
+#include "video.h"
 #include <SDL3/SDL.h>
 #include <mutex>
 #include <thread>
@@ -352,6 +353,7 @@ void init_sound() {
         "DirectSoundCreate", (u32, u32 p, u32)->u32 {
             if (!as) {
                 SDL_AudioSpec sp{SDL_AUDIO_F32, 2, 44100};
+                sound_ready();
                 as = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &sp, mix, 0);
                 if (!as) {
                     logf_("audio: %s\n", SDL_GetError());

@@ -48,6 +48,7 @@ std::string own_folder() {
     const char *a = getenv("APPDATA");
     return text(path(a ? a : ".")) + "/King's Quest 8";
 }
+void wake_up() {}
 void remove_folder(const std::string &p) {
     std::error_code e;
     fs::remove_all(path(p), e);

@@ -13,6 +13,10 @@
 #include <unistd.h>
 #include <vector>
 #include <map>
+#include <atomic>
+#include <deque>
+#include <future>
+#include <thread>
 
 std::string gformat(const char *f, u32 ap) {
     std::string out;
@@ -224,27 +228,119 @@ static bool find_next(u32 h, u32 out) {
     strncpy(S(out + 20), n.c_str(), 259);
     return true;
 }
-std::vector<std::pair<std::string, struct stat>> glob_dir(const char *pat) {
+// At every start the game lists all its folders, twice, and wants the real size of each of its 6000 files. While the window opens, the other
+// cores find that out. Only for the folders it never writes to.
+using Files = std::vector<std::pair<std::string, struct stat>>;
+struct Folder {
+    Files files;
+    s64 changed;
+};
+static std::map<std::string, Folder> listed;
+static std::shared_future<void> listing;
+static s64 changed(const std::string &d) {
+    struct stat st;
+#ifdef __APPLE__
+    return stat(d.c_str(), &st) ? -1 : st.st_mtimespec.tv_sec * 1000000000ll + st.st_mtimespec.tv_nsec;
+#else
+    return stat(d.c_str(), &st) ? -1 : st.st_mtime;
+#endif
+}
+static std::string plain(std::string d) { // the same folder by another name
+    for (size_t i; (i = d.find("/./")) != d.npos;) d.erase(i, 2);
+    for (char &c : d) c = (char)tolower(c);
+    return d;
+}
+using Found = std::vector<std::pair<std::string, Files::value_type *>>; // where each lies
+static void look_at(const Found &all, int team) { // sizes and dates; a name becomes empty if nothing is there
+    std::atomic<size_t> next{0};
+    auto work = [&] {
+        for (size_t k; (k = next++) < all.size();) {
+            auto &[path, file] = all[k];
+            if (stat(path.c_str(), &file->second)) file->first.clear();
+            else file->second.st_size = size_packed(path.c_str(), file->second.st_size);
+        }
+    };
+    std::vector<std::thread> others;
+    while (--team > 0) others.emplace_back(work);
+    work();
+    for (auto &t : others) t.join();
+}
+static void tidy(Files &v) {
+    std::erase_if(v, [](auto &f) { return f.first.empty(); });
+    std::sort(v.begin(), v.end(), [](auto &a, auto &b) { return strcasecmp(a.first.c_str(), b.first.c_str()) < 0; });
+}
+void list_ahead(const std::string &root) {
+    listing = std::async(std::launch::async, [root] {
+        std::vector<std::string> folders{root + "/GAME", root + "/data"};
+        std::deque<Folder> there;
+        Found all;
+        for (size_t i = 0; i < folders.size(); i++) {
+            Folder &f = there.emplace_back(Folder{{}, changed(folders[i])});
+            DIR *dir = opendir(folders[i].c_str());
+            while (dirent *e = dir ? readdir(dir) : nullptr) {
+                if (!strcmp(e->d_name, ".DS_Store")) continue;
+                f.files.push_back({e->d_name, {}});
+#ifdef __APPLE__
+                if (e->d_type == DT_DIR && *e->d_name != '.') folders.push_back(folders[i] + "/" + e->d_name);
+#endif
+            }
+            if (dir) closedir(dir);
+            for (auto &file : f.files) all.push_back({folders[i] + "/" + file.first, &file});
+        }
+        look_at(all, 3); // more would be in the way of the window
+        for (size_t i = 0; i < folders.size(); i++) tidy(there[i].files), listed[plain(folders[i])] = std::move(there[i]);
+    }).share();
+}
+Files glob_dir(const char *pat) {
     std::string p = host_path(pat);
     size_t k = p.rfind('/');
     std::string d = p.substr(0, k), g = p.substr(k + 1);
     if (g == "*.*") g = "*";
-    std::vector<std::pair<std::string, struct stat>> v;
+    if (std::string n = plain(d); g == "*" && listing.valid() && (n.find("/game/", game_dir.size()) == game_dir.size() || n.find("/data/", game_dir.size()) == game_dir.size())) {
+        listing.wait();
+        if (auto i = listed.find(n); i != listed.end() && i->second.changed == changed(d)) return i->second.files;
+    }
+    Files v;
     if (DIR *dir = opendir(d.c_str())) {
-        while (dirent *e = readdir(dir)) {
-            struct stat st;
-            std::string n = e->d_name;
-            if (n == ".DS_Store" || fnmatch(g.c_str(), n.c_str(), FNM_CASEFOLD)) continue;
-            if (stat((d + "/" + n).c_str(), &st)) continue;
-            st.st_size = size_packed((d + "/" + n).c_str(), st.st_size);
-            v.push_back({n, st});
-        }
+        while (dirent *e = readdir(dir))
+            if (strcmp(e->d_name, ".DS_Store") && !fnmatch(g.c_str(), e->d_name, FNM_CASEFOLD)) v.push_back({e->d_name, {}});
         closedir(dir);
     }
-    std::sort(v.begin(), v.end(), [](auto &a, auto &b) { return strcasecmp(a.first.c_str(), b.first.c_str()) < 0; });
+    Found all;
+    for (auto &f : v) all.push_back({d + "/" + f.first, &f});
+    look_at(all, v.size() > 48 ? 8 : 1);
+    tidy(v);
     return v;
 }
 
+// The game keeps lists in the order of their names and sorts them again after every name it adds: what stood in order the last time still does.
+static void sort_names(u32 b, u32 n, u32 w, u32 f) {
+    static std::map<u32, std::vector<u32>> before;
+    std::vector<u32> key(n), at(n);
+    for (u32 i = 0; i < n; i++) key[i] = f == 0x452e90 ? M32(b + i * w) : M32(M32(b + i * w)), at[i] = i;
+    auto less = [&, how = f == 0x452e90 ? strcmp : strcasecmp](u32 x, u32 y) { return how(S(key[x]), S(key[y])) < 0; };
+    auto &old = before[f];
+    u32 done = old.size() < n && std::equal(old.begin(), old.end(), key.begin()) ? (u32)old.size() : 0;
+    std::stable_sort(at.begin() + done, at.end(), less);
+    std::vector<u32> more(at.begin() + done, at.end());
+    at.resize(done);
+    if (more.size() * 16 < done) {
+        auto i = at.begin();
+        for (u32 x : more) i = at.insert(std::upper_bound(i, at.end(), x, less), x) + 1;
+    } else {
+        std::vector<u32> both;
+        std::merge(at.begin(), at.end(), more.begin(), more.end(), std::back_inserter(both), less);
+        at.swap(both);
+    }
+    u32 from = 0;
+    while (from < n && at[from] == from) from++;
+    std::vector<u8> was((u8 *)S(b + from * w), (u8 *)S(b + from * w) + (n - from) * w);
+    old.resize(n);
+    for (u32 i = 0; i < n; i++) {
+        old[i] = key[at[i]];
+        if (i >= from) memcpy(S(b + i * w), &was[(at[i] - from) * w], w);
+    }
+}
 static u32 type_name(u32 td) { // type_info::name(): "class Outer::Inner", cached in the descriptor like the original
     if (M32(td + 4)) return M32(td + 4);
     std::string m = S(td + 8), r = m;
@@ -469,6 +565,7 @@ void init_crt() {
     CDECL(
         "qsort", (u32 b, u32 n, u32 w, u32 f) {
             if (n < 2) return;
+            if (f == 0x45b100 || f == 0x4fc630 || f == 0x452e90) return sort_names(b, n, w, f);
             u32 t = gmalloc(n * w);
             memcpy(S(t), S(b), n * w);
             std::vector<u32> ix(n);

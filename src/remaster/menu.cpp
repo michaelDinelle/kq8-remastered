@@ -1323,6 +1323,7 @@ unsigned menu_draw(int w, int h) {
 
 // --- over the picture of the world. A page of 1920 x 1080 lies on it so that one of the game's pixels is 2.25 of ours.
 // ---
+void new_texture(GLuint &t);
 static GLuint in_hand;
 static int hand_w, hand_h;
 static float hand_x, hand_y;
@@ -1330,9 +1331,8 @@ static bool hand_seen;
 bool holding;
 void pointer_picture(const void *rgba, int w, int h, float x,
                      float y) { // the game's own pointer, which can be a thing from the bag
-    if (!in_hand) glGenTextures(1, &in_hand);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, in_hand);
+    new_texture(in_hand);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     hand_w = w;
     hand_h = h;

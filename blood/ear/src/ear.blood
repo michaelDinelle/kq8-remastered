@@ -10,8 +10,8 @@ const Q: u64 = 16 // and the quick one
 const LAGS: u64 = 104 // room for the lags 0..P, in whole vectors
 const QLAGS: u64 = 24
 const RING: u64 = 256
-const EVERY: u64 = 128 // the long ear thinks again after so many samples
-const QEVERY: u64 = 16
+const EVERY: u64 = 256 // the long ear thinks again after so many samples
+const QEVERY: u64 = 32
 const SETS: u64 = 4
 const INP: u64 = 16
 const STEPS: [i32; 128] = [0, 8, 16, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 208, 224, 240, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512, 520, 528, 536, 544, 552, 560, 568, 576, 584, 592, 600, 608, 616, 624, 632, 640, 648, 656, 664, 672, 680, 688, 696, 704, 712, 720, 728, 736, 744, 752, 760, 768, 776, 784, 792, 800, 808, 816, 824, 832, 840, 848, 856, 864, 872, 880, 888, 896, 904, 912, 920, 928, 936, 944, 952, 960, 968, 976, 984, 992, 1000, 1008, 1016, 1024, 1088, 1152, 1216, 1280, 1344, 1408, 1472, 1536, 1600, 1664, 1728, 1792, 1856, 1920, 1984, 2048, 2304, 2560, 2816, 3072, 3328, 3584, 3840, 4096, 5120, 6144, 7168, 8192, 12288, 16384]
@@ -358,31 +358,52 @@ fn Ear.learn(mut m: Ear, y: u32) {
 }
 
 // --- the arithmetic coder, both ways ---
-pub struct Coder { pack: bool, x1: u32, x2: u32, x: u32, at: u64, out: Vec<u8> }
-pub fn Coder.new(pack: bool, src: [u8]) -> Coder { // unpacking begins with the first four bytes of SRC
-    let k = Coder { pack, x1: 0, x2: 4294967295, x: 0, at: 0, out: Vec.new() }
-    if !pack { for _ in 0..4 { k.x = (k.x << 8) | Coder.next(mut k, src) } }
+// Packs single bits whose chances are known. What is left of the range is kept in 64 bits and moved on by 32 at a time: seldom, so that a
+// processor can count on it, and without a branch for the bit itself, which nobody can foresee.
+pub struct Coder { pack: bool, x1: u64, x2: u64, x: u64, at: u64, out: Vec<u8> }
+pub fn Coder.new(pack: bool, src: [u8]) -> Coder {
+    let k = Coder { pack, x1: 0, x2: 18446744073709551615, x: 0, at: 0, out: Vec.new() }
+    if !pack { Coder.more(mut k, src); Coder.more(mut k, src) }
     k
 }
-pub fn Coder.end(mut k: Coder) -> Vec<u8> {
-    k.out.push_u32_be(k.x1)
+pub fn Coder.end(mut k: Coder) -> Vec<u8> { // the shortest number that is still inside; beyond the end there is nothing but zeros
+    for n in 1u64..9 {
+        let low = (8 - n) * 8
+        let v = k.x2 >> low << low
+        if v >= k.x1 || n == 8 {
+            for i in 0..n { k.out.push(((v >> (56 - i * 8)) & 255).to_u8()) }
+            break
+        }
+    }
     std.mem.take(mut k.out)
 }
-pub fn Coder.next(mut k: Coder, src: [u8]) -> u32 {
-    let b: u32 = if k.at < src.len() { src[k.at].to_u32() } else { 0 }
-    k.at = k.at + 1
-    b
+@overflow(wrap)
+fn Coder.more(mut k: Coder, src: [u8]) {
+    let i = k.at
+    k.at = i + 4
+    let v: u64 = 0
+    if i + 4 <= src.len() { v = src[i].to_u64() << 24 | src[i + 1].to_u64() << 16 | src[i + 2].to_u64() << 8 | src[i + 3].to_u64() }
+    else { for z in i..i + 4 { v = v << 8 | (if z < src.len() { src[z].to_u64() } else { 0u64 }) } }
+    k.x = k.x << 32 | v
 }
+@cold
+@overflow(wrap)
+fn Coder.shift(mut k: Coder, src: [u8]) {
+    while ((k.x1 ^ k.x2) >> 32) == 0 {
+        if k.pack { k.out.push_u32_be((k.x2 >> 32).to_u32()) } else { Coder.more(mut k, src) }
+        k.x1 = k.x1 << 32
+        k.x2 = k.x2 << 32 | 4294967295
+    }
+}
+@inline(always)
 @overflow(wrap)
 pub fn Coder.bit(mut k: Coder, src: [u8], p: u32, y: u32) -> u32 { // packing: y goes in; unpacking: it comes out
-    let mid = k.x1 + ((k.x2 - k.x1) >> 16) * p
+    let mid = k.x1 + ((k.x2 - k.x1) >> 16) * p.to_u64()
     let b: u32 = if k.pack { y } else if k.x <= mid { 1 } else { 0 }
-    if b == 1 { k.x2 = mid } else { k.x1 = mid + 1 }
-    while ((k.x1 ^ k.x2) >> 24) == 0 {
-        if k.pack { k.out.push((k.x2 >> 24).to_u8()) } else { k.x = ((k.x & 16777215) << 8) | Coder.next(mut k, src) }
-        k.x1 = (k.x1 & 16777215) << 8
-        k.x2 = ((k.x2 & 16777215) << 8) | 255
-    }
+    let mask = 0u64 - b.to_u64() // all ones for a one
+    k.x2 = (mid & mask) | (k.x2 & ~mask)
+    k.x1 = (k.x1 & mask) | ((mid + 1) & ~mask)
+    if ((k.x1 ^ k.x2) >> 32) == 0 { Coder.shift(mut k, src) }
     b
 }
 
@@ -472,11 +493,11 @@ pub struct Run { m: Ear, k: Coder, kind: u8, pack: bool, i: u64, heads: Vec<u32>
 pub fn Run.new(kind: u8, n: u64, pack: bool) -> Run {
     Run {
         m: Ear.new(kind, if kind == 3 { n * 2 } else { n }), kind, pack, i: 0, before: 0, fr: Frame { a: 0, b: 0, sh: 0, head: 0 },
-        k: Coder { pack, x1: 0, x2: 4294967295, x: 0, at: 0, out: Vec.with_capacity(if pack { n * 3 / 4 + 16 } else { 0 }) },
+        k: Coder { pack, x1: 0, x2: 18446744073709551615, x: 0, at: 0, out: Vec.with_capacity(if pack { n * 3 / 4 + 16 } else { 0 }) },
         heads: std.Vec.filled(if kind == 3 { 65536 } else { 0 }, 32768u32),
     }
 }
-pub fn Run.open(mut r: Run, src: [u8]) { for _ in 0..4 { r.k.x = (r.k.x << 8) | Coder.next(mut r.k, src) } } // before unpacking
+pub fn Run.open(mut r: Run, src: [u8]) { Coder.more(mut r.k, src); Coder.more(mut r.k, src) } // before unpacking
 pub fn Run.code(mut r: Run, src: [u8], byte: u32) -> u32 { // packing: BYTE goes in; unpacking: the next one comes out of SRC
     let i = r.i
     r.i = i + 1

@@ -22,6 +22,14 @@ pub fn Mind.new(room: u64, weight: i32) -> Mind { // ROOM: how many numbers it c
     for i in 0..1024 { for j in 0..33 { m.apm[i * 33 + j] = ear.squash((j.to_i32() - 16) * 128).to_u32() } }
     m
 }
+@inline(always)
+fn learn(c: simd<u32, 8>, y: u32) -> [u32; 8] { // each counter: its chance in 22 bits, and how often it was asked
+    let n = c & std.simd.u32x8.splat(1023)
+    let was = std.simd.u32x8.to_f32(c >> std.simd.u32x8.splat(10))
+    let aim = std.simd.f32x8.splat(if y == 1 { 4194303.0f32 } else { 0.0f32 })
+    let now = std.simd.f32x8.add(was, std.simd.f32x8.div(std.simd.f32x8.sub(aim, was), std.simd.f32x8.add(std.simd.u32x8.to_f32(n), std.simd.f32x8.splat(1.5f32))))
+    std.simd.u32x8.to_array((std.simd.f32x8.to_u32(now) << std.simd.u32x8.splat(10)) | std.simd.u32x8.min(n + std.simd.u32x8.splat(1), std.simd.u32x8.splat(60)))
+}
 @overflow(wrap)
 pub fn Mind.bits(mut m: Mind, mut k: ear.Coder, src: [u8], value: u32, width: u32) -> u32 { // the highest of WIDTH bits comes first
     let c0: u32 = 1
@@ -79,12 +87,7 @@ pub fn Mind.bits(mut m: Mind, mut k: ear.Coder, src: [u8], value: u32, width: u3
             std.simd.i32x8.store_slice(std.simd.i32x8.wrapping_add(wb, (x * eb + round) >> fourteen), mut m.wb, vb)
             let u = if f > 63 { row + 1 } else { row }
             m.apm[u] = (m.apm[u].to_i32() + ((goal - m.apm[u].to_i32()) >> 6)).to_u32()
-            let c = std.simd.u32x8.from_array([c_0, c_1, c_2, c_3, c_4, c_5, c_6, c_7])
-            let n = c & std.simd.u32x8.splat(1023)
-            let was = c >> std.simd.u32x8.splat(10)
-            let aim = std.simd.f32x8.splat(if y == 1 { 4194303.0f32 } else { 0.0f32 })
-            let now = std.simd.f32x8.div(std.simd.f32x8.sub(aim, std.simd.u32x8.to_f32(was)), std.simd.f32x8.add(std.simd.u32x8.to_f32(n), std.simd.f32x8.splat(1.5f32)))
-            let new = std.simd.u32x8.to_array(((std.simd.f32x8.to_u32(std.simd.f32x8.add(std.simd.u32x8.to_f32(was), now))) << std.simd.u32x8.splat(10)) | std.simd.u32x8.min(n + std.simd.u32x8.splat(1), std.simd.u32x8.splat(60)))
+            let new = learn(std.simd.u32x8.from_array([c_0, c_1, c_2, c_3, c_4, c_5, c_6, c_7]), y)
             t[s0] = new[0]
             t[s1] = new[1]
             t[s2] = new[2]
@@ -97,4 +100,135 @@ pub fn Mind.bits(mut m: Mind, mut k: ear.Coder, src: [u8], value: u32, width: u3
             nib = nib * 2 + y.to_u64()
     }
     c0 - (1u32 << width)
+}
+
+// Eight bits each of two things at once, for two coders. A bit has to wait for the one before it, and a processor has time for the other
+// meanwhile. Both learn from the same memory: where they meet, the second one's word stands, when packing as when unpacking.
+pub struct Look { pub h: [u64; 8], pub sa: u64, pub sb: u64 }
+@overflow(wrap)
+pub fn Mind.pair(mut m: Mind, mut ka: ear.Coder, mut kb: ear.Coder, src_a: [u8], src_b: [u8], la: Look, lb: Look, value_a: u32, value_b: u32) -> (u32, u32) {
+    let slot_a: [u64; 8] = [0; 8]
+    let slot_b: [u64; 8] = [0; 8]
+    let ca: u32 = 1
+    let cb: u32 = 1
+    let t = std.Vec.view_of_mut(mut m.t)
+    let two = std.simd.i32x8.splat(2)
+    let fourteen = std.simd.i32x8.splat(14)
+    let round = std.simd.i32x8.splat(8192)
+    let new8 = std.simd.u32x8.splat(2147483648u32)
+    let na: u64 = 1
+    let nb: u64 = 1
+    for b in 0u64..8 {
+        if (b & 3) == 0 {
+            for i in 0..8 {
+                let xa = mix(i + 1, la.h[i] + ca.to_u64() * 7046029254386353131)
+                let oa = ((xa >> 40) & m.slots) * 16
+                let check_a = (xa & 4294967295).to_u32() | 1
+                if t[oa] != check_a { std.simd.u32x8.store_slice(new8, mut t, oa); std.simd.u32x8.store_slice(new8, mut t, oa + 8); t[oa] = check_a }
+                slot_a[i] = oa
+                let xb = mix(i + 1, lb.h[i] + cb.to_u64() * 7046029254386353131)
+                let ob = ((xb >> 40) & m.slots) * 16
+                let check_b = (xb & 4294967295).to_u32() | 1
+                if t[ob] != check_b { std.simd.u32x8.store_slice(new8, mut t, ob); std.simd.u32x8.store_slice(new8, mut t, ob + 8); t[ob] = check_b }
+                slot_b[i] = ob
+            }
+            na = 1
+            nb = 1
+        }
+        let sa0 = slot_a[0] + na
+        let ca0 = t[sa0]
+        let sa1 = slot_a[1] + na
+        let ca1 = t[sa1]
+        let sa2 = slot_a[2] + na
+        let ca2 = t[sa2]
+        let sa3 = slot_a[3] + na
+        let ca3 = t[sa3]
+        let sa4 = slot_a[4] + na
+        let ca4 = t[sa4]
+        let sa5 = slot_a[5] + na
+        let ca5 = t[sa5]
+        let sa6 = slot_a[6] + na
+        let ca6 = t[sa6]
+        let sa7 = slot_a[7] + na
+        let ca7 = t[sa7]
+        let sb0 = slot_b[0] + nb
+        let cb0 = t[sb0]
+        let sb1 = slot_b[1] + nb
+        let cb1 = t[sb1]
+        let sb2 = slot_b[2] + nb
+        let cb2 = t[sb2]
+        let sb3 = slot_b[3] + nb
+        let cb3 = t[sb3]
+        let sb4 = slot_b[4] + nb
+        let cb4 = t[sb4]
+        let sb5 = slot_b[5] + nb
+        let cb5 = t[sb5]
+        let sb6 = slot_b[6] + nb
+        let cb6 = t[sb6]
+        let sb7 = slot_b[7] + nb
+        let cb7 = t[sb7]
+        let xa = std.simd.i32x8.from_array([m.stretch[(ca0 >> 20).to_u64()], m.stretch[(ca1 >> 20).to_u64()], m.stretch[(ca2 >> 20).to_u64()], m.stretch[(ca3 >> 20).to_u64()], m.stretch[(ca4 >> 20).to_u64()], m.stretch[(ca5 >> 20).to_u64()], m.stretch[(ca6 >> 20).to_u64()], m.stretch[(ca7 >> 20).to_u64()]])
+        let va = ((la.sa & 7) * 256 + (ca & 255).to_u64()) * 8
+        let ua = (la.sb & 511) * 8
+        let wa_a = std.simd.i32x8.load_slice(m.wa, va)
+        let wb_a = std.simd.i32x8.load_slice(m.wb, ua)
+        let xb = std.simd.i32x8.from_array([m.stretch[(cb0 >> 20).to_u64()], m.stretch[(cb1 >> 20).to_u64()], m.stretch[(cb2 >> 20).to_u64()], m.stretch[(cb3 >> 20).to_u64()], m.stretch[(cb4 >> 20).to_u64()], m.stretch[(cb5 >> 20).to_u64()], m.stretch[(cb6 >> 20).to_u64()], m.stretch[(cb7 >> 20).to_u64()]])
+        let vb = ((lb.sa & 7) * 256 + (cb & 255).to_u64()) * 8
+        let ub = (lb.sb & 511) * 8
+        let wa_b = std.simd.i32x8.load_slice(m.wa, vb)
+        let wb_b = std.simd.i32x8.load_slice(m.wb, ub)
+        let pa_a = std.num.clamp(std.simd.i32x8.reduce_add((xa * (wa_a >> two)) >> fourteen), -2047, 2047)
+        let pb_a = std.num.clamp(std.simd.i32x8.reduce_add((xa * (wb_a >> two)) >> fourteen), -2047, 2047)
+        let da = ((pa_a + pb_a) >> 1) + 2048
+        let fa = (da & 127).to_u32()
+        let row_a = (((ca & 255).to_u64() | (la.sa & 3) << 8) * 33 + ((da >> 7) & 31).to_u64()) & 32767
+        let ra = (m.apm[row_a] * (128 - fa) + m.apm[row_a + 1] * fa) >> 7
+        let pa = std.num.clamp((m.sq[(da & 4095).to_u64()].to_u32() + ra) >> 1, 32, 65500)
+        let pa_b = std.num.clamp(std.simd.i32x8.reduce_add((xb * (wa_b >> two)) >> fourteen), -2047, 2047)
+        let pb_b = std.num.clamp(std.simd.i32x8.reduce_add((xb * (wb_b >> two)) >> fourteen), -2047, 2047)
+        let db = ((pa_b + pb_b) >> 1) + 2048
+        let fb = (db & 127).to_u32()
+        let row_b = (((cb & 255).to_u64() | (lb.sa & 3) << 8) * 33 + ((db >> 7) & 31).to_u64()) & 32767
+        let rb = (m.apm[row_b] * (128 - fb) + m.apm[row_b + 1] * fb) >> 7
+        let pb = std.num.clamp((m.sq[(db & 4095).to_u64()].to_u32() + rb) >> 1, 32, 65500)
+        let ya = ear.Coder.bit(mut ka, src_a, pa, (value_a >> (7 - b.to_u32())) & 1)
+        let yb = ear.Coder.bit(mut kb, src_b, pb, (value_b >> (7 - b.to_u32())) & 1)
+        let goal_a: i32 = if ya == 1 { 65535 } else { 0 }
+        let ea_a = std.simd.i32x8.splat(((goal_a - m.sq[((pa_a + 2048) & 4095).to_u64()]) * 14) >> 4)
+        let eb_a = std.simd.i32x8.splat(((goal_a - m.sq[((pb_a + 2048) & 4095).to_u64()]) * 14) >> 4)
+        std.simd.i32x8.store_slice(std.simd.i32x8.wrapping_add(wa_a, (xa * ea_a + round) >> fourteen), mut m.wa, va)
+        std.simd.i32x8.store_slice(std.simd.i32x8.wrapping_add(wb_a, (xa * eb_a + round) >> fourteen), mut m.wb, ua)
+        let at_a = if fa > 63 { row_a + 1 } else { row_a }
+        m.apm[at_a] = (m.apm[at_a].to_i32() + ((goal_a - m.apm[at_a].to_i32()) >> 6)).to_u32()
+        let qa = learn(std.simd.u32x8.from_array([ca0, ca1, ca2, ca3, ca4, ca5, ca6, ca7]), ya)
+        t[sa0] = qa[0]
+        t[sa1] = qa[1]
+        t[sa2] = qa[2]
+        t[sa3] = qa[3]
+        t[sa4] = qa[4]
+        t[sa5] = qa[5]
+        t[sa6] = qa[6]
+        t[sa7] = qa[7]
+        ca = ca * 2 + ya
+        na = na * 2 + ya.to_u64()
+        let goal_b: i32 = if yb == 1 { 65535 } else { 0 }
+        let ea_b = std.simd.i32x8.splat(((goal_b - m.sq[((pa_b + 2048) & 4095).to_u64()]) * 14) >> 4)
+        let eb_b = std.simd.i32x8.splat(((goal_b - m.sq[((pb_b + 2048) & 4095).to_u64()]) * 14) >> 4)
+        std.simd.i32x8.store_slice(std.simd.i32x8.wrapping_add(wa_b, (xb * ea_b + round) >> fourteen), mut m.wa, vb)
+        std.simd.i32x8.store_slice(std.simd.i32x8.wrapping_add(wb_b, (xb * eb_b + round) >> fourteen), mut m.wb, ub)
+        let at_b = if fb > 63 { row_b + 1 } else { row_b }
+        m.apm[at_b] = (m.apm[at_b].to_i32() + ((goal_b - m.apm[at_b].to_i32()) >> 6)).to_u32()
+        let qb = learn(std.simd.u32x8.from_array([cb0, cb1, cb2, cb3, cb4, cb5, cb6, cb7]), yb)
+        t[sb0] = qb[0]
+        t[sb1] = qb[1]
+        t[sb2] = qb[2]
+        t[sb3] = qb[3]
+        t[sb4] = qb[4]
+        t[sb5] = qb[5]
+        t[sb6] = qb[6]
+        t[sb7] = qb[7]
+        cb = cb * 2 + yb
+        nb = nb * 2 + yb.to_u64()
+    }
+    (ca & 255, cb & 255)
 }

@@ -129,7 +129,7 @@ static struct Store {
 } store;
 
 // --- files of the Unreal Engine, read here and there: see blood/small/src/small.blood ---
-static const size_t LOADING = 128 << 20, PLAYING = 32 << 20; // how much may lie unpacked
+static const size_t LOADING = 128 << 20, PLAYING = 64 << 20; // how much may lie unpacked
 struct Mixed : std::enable_shared_from_this<Mixed> {
     struct One { uint32_t packed, real, kind; };
     int fd = -1;
@@ -207,10 +207,10 @@ struct Mixed : std::enable_shared_from_this<Mixed> {
     void note(uint32_t i) {
         if (pthread_main_np() && noted.insert({this, i}).second) fprintf(noting, "%s %lld\n", path.c_str(), at[first[i]]);
     }
-    void want(uint32_t i) {
+    void want(uint32_t i, bool now = true) {
         if (i < blocks.size() && !asked[i].exchange(true)) {
             auto me = shared_from_this();
-            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ me->block(i); });
+            dispatch_async(dispatch_get_global_queue(now ? QOS_CLASS_USER_INITIATED : QOS_CLASS_UTILITY, 0), ^{ me->block(i); });
         }
     }
     void ahead(uint32_t i) { // files are mostly read from front to back: the other cores can start on what comes next
@@ -402,7 +402,7 @@ void level_begins(const std::string &name, const std::string &root, const std::s
         while (std::getline(f, line)) {
             if (line[0] == '=') { to = &all[line.substr(1)]; continue; }
             std::istringstream l(line);
-            if (!to || !(l >> file)) continue;
+            if (!to || !std::getline(l, file, ':')) continue;
             to->push_back({root + "/" + file, {}});
             for (int64_t at = 0, n; l >> n;) to->back().second.push_back(at += n);
         }
@@ -416,7 +416,7 @@ void level_begins(const std::string &name, const std::string &root, const std::s
             if (Packed_ p = look_packed(file.c_str()); p && p->mixed)
                 for (int64_t at : places) {
                     size_t k = std::upper_bound(p->mixed->at.begin(), p->mixed->at.end(), at) - p->mixed->at.begin() - 1;
-                    if (k < p->mixed->in.size()) p->mixed->want(p->mixed->in[k]);
+                    if (k < p->mixed->in.size()) p->mixed->want(p->mixed->in[k], p->mixed->blocks[p->mixed->in[k]].kind < 3); // sounds have time: they are read when they are heard
                 }
 }
 

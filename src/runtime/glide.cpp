@@ -637,6 +637,28 @@ void read_picture(unsigned tex, int w, int h, void *rgba) {
     glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, was);
 }
+// Saving and entering a world draw everything again after every small step, hundreds of times a second, and wait for the screen each time. That
+// took longer than the work: now they do so 30 times a second, and wait for nothing.
+static int at_work;
+static void work(Ctx *c, void (*f)(Ctx *)) {
+    if (!at_work++) SDL_GL_SetSwapInterval(0);
+    f(c);
+    if (!--at_work) SDL_GL_SetSwapInterval(!skipping);
+}
+void f_426ee0_game(Ctx *c);
+void f_423f10_game(Ctx *c);
+void f_541780_game(Ctx *c);
+void save_game(Ctx *c) { work(c, f_426ee0_game); }
+void enter_world(Ctx *c) { work(c, f_423f10_game); }
+void draw_all(Ctx *c) {
+    static u64 last;
+    if (at_work && SDL_GetTicks() - last < 30) {
+        c->r[ESP] += 4;
+        return;
+    }
+    f_541780_game(c);
+    last = SDL_GetTicks();
+}
 static void present(GLuint t, float ratio, bool world = false) {
     int w, h;
     SDL_GetWindowSizeInPixels(win, &w, &h);
@@ -678,7 +700,7 @@ static void present(GLuint t, float ratio, bool world = false) {
                          ? (u64)(1e9 / 30)
                          : ::period; // the world of 1998 moves 15 times a second: two pictures for each step
         u64 t = SDL_GetTicksNS();
-        if (!skipping && t < next && next - t <= period)
+        if (!skipping && !at_work && t < next && next - t <= period)
             SDL_DelayPrecise(next - t), next += period;
         else
             next = t + period;

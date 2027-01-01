@@ -41,7 +41,7 @@ play += [
 play += [(76000 + 60 * i, f'ev text _{c}') for i, c in enumerate('Test')] + [
     *tap(77000, ENTER),
     (80500, f'shot {out}/saved.bmp'),
-    (120000, 'quit'),  # writing the save takes a while; cut short, it is damaged
+    (90000, 'quit'),  # a save that is cut short is damaged
 ]
 load = [
     (1300, 'key 27'),

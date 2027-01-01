@@ -141,7 +141,7 @@ struct Mixed : std::enable_shared_from_this<Mixed> {
     std::vector<int64_t> at;     // of each piece in the real file, and the end
     std::vector<uint32_t> in, place, wide, pal, first; // of each piece; first: of each block its first piece
     std::vector<std::shared_ptr<Block>> there;
-    std::unique_ptr<std::atomic<bool>[]> asked;
+    std::unique_ptr<std::atomic<uint8_t>[]> asked; // 1: some time, 2: now
     static std::mutex lock;
     static std::deque<std::pair<std::shared_ptr<Mixed>, uint32_t>> kept; // what is unpacked, in all files
     static size_t room, limit;
@@ -184,7 +184,7 @@ struct Mixed : std::enable_shared_from_this<Mixed> {
             auto &b = m->there[k];
             kept.pop_front();
             if (b->used || b.get() == but) b->used = 0, kept.push_back({m, k});
-            else room -= m->blocks[k].real, b = nullptr, m->asked[k] = false;
+            else room -= m->blocks[k].real, b = nullptr, m->asked[k] = 0;
         }
     }
     std::shared_ptr<Block> block(uint32_t i) {
@@ -192,7 +192,7 @@ struct Mixed : std::enable_shared_from_this<Mixed> {
         {
             std::lock_guard l(lock);
             if (!there[i]) {
-                there[i] = std::make_shared<Block>(), asked[i] = true;
+                there[i] = std::make_shared<Block>(), asked[i] = 2;
                 kept.push_back({shared_from_this(), i}), room += blocks[i].real;
                 tidy(there[i].get());
             }
@@ -208,10 +208,11 @@ struct Mixed : std::enable_shared_from_this<Mixed> {
         if (pthread_main_np() && noted.insert({this, i}).second) fprintf(noting, "%s %lld\n", path.c_str(), at[first[i]]);
     }
     void want(uint32_t i, bool now = true) {
-        if (i < blocks.size() && !asked[i].exchange(true)) {
-            auto me = shared_from_this();
-            dispatch_async(dispatch_get_global_queue(now ? QOS_CLASS_USER_INITIATED : QOS_CLASS_UTILITY, 0), ^{ me->block(i); });
-        }
+        uint8_t was = i < blocks.size() ? asked[i].load() : 2, to = now ? 2 : 1;
+        while (was < to && !asked[i].compare_exchange_weak(was, to)) {}
+        if (was >= to) return;
+        auto me = shared_from_this();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, now ? 0 : NSEC_PER_SEC), dispatch_get_global_queue(now ? QOS_CLASS_USER_INITIATED : QOS_CLASS_BACKGROUND, 0), ^{ me->block(i); });
     }
     void ahead(uint32_t i) { // files are mostly read from front to back: the other cores can start on what comes next
         size_t n = 0;
@@ -226,7 +227,7 @@ struct Mixed : std::enable_shared_from_this<Mixed> {
                 piece = std::upper_bound(at.begin(), at.end(), from) - at.begin() - 1;
                 if (piece < 0 || piece >= (int64_t)in.size()) return false;
                 if (game && noting) note(in[piece]);
-                if (game && !known) ahead(in[piece]);
+                if (game && (!known || blocks[in[piece]].kind >= 3)) ahead(in[piece]); // a sound is read when it is heard, then all of it
                 b = block(in[piece]);
             }
             int64_t k = std::min(n, at[piece + 1] - from);
@@ -251,7 +252,7 @@ struct Mixed : std::enable_shared_from_this<Mixed> {
         int64_t at = 32 + 12ll * h.blocks;
         for (auto &b : m->blocks) m->starts.push_back(at), at += b.packed;
         if (at != st.st_size) return nullptr;
-        m->there.resize(h.blocks), m->asked.reset(new std::atomic<bool>[h.blocks]()), m->first.assign(h.blocks, 0);
+        m->there.resize(h.blocks), m->asked.reset(new std::atomic<uint8_t>[h.blocks]()), m->first.assign(h.blocks, 0);
         size_t n = h.pieces;
         auto index = m->unpack(0);
         if (index.size() != 16 * n) return nullptr;
@@ -398,6 +399,7 @@ void fetch(std::string path) {
 }
 // A level reads hundreds of things from a dozen files, and always the same. HINTS says which, in their order: "=level", then lines with a
 // file under ROOT and places in it, each from the one before. They are only hints: a wrong one costs a little time. PACK_NOTE=file writes down what is read.
+bool only_starts;
 void level_begins(const std::string &name, const std::string &root, const std::string &hints) {
     Mixed::limit = LOADING;
     static std::map<std::string, std::vector<std::pair<std::string, std::vector<int64_t>>>> all;
@@ -419,12 +421,17 @@ void level_begins(const std::string &name, const std::string &root, const std::s
     for (char &c : low) c = (char)tolower(c);
     if (Mixed::noting) Mixed::noted.clear(), fprintf(Mixed::noting, "=%s\n", low.c_str());
     auto i = all.find(low);
-    if ((Mixed::known = i != all.end()))
-        for (auto &[file, places] : i->second)
+    Mixed::known = i != all.end();
+    bool starts = only_starts && (low.empty() || low == "entry"); // those of the scripts: the whole game's. A level's list has what is heard there
+    int at_once = 12; // they are in the order in which they are heard, and a Quidditch match has a thousand
+    for (bool sounds : {false, true})
+        for (auto &[file, places] : Mixed::known ? i->second : decltype(i->second)())
             if (Packed_ p = look_packed(file.c_str()); p && p->mixed)
                 for (int64_t at : places) {
                     size_t k = std::upper_bound(p->mixed->at.begin(), p->mixed->at.end(), at) - p->mixed->at.begin() - 1;
-                    if (k < p->mixed->in.size()) p->mixed->want(p->mixed->in[k], p->mixed->blocks[p->mixed->in[k]].kind < 3); // sounds have time: they are read when they are heard
+                    auto sound = [&](size_t k) { return p->mixed->blocks[p->mixed->in[k]].kind >= 3; };
+                    if (k >= p->mixed->in.size() || sound(k) != sounds || (sounds && starts && k && sound(k - 1))) continue;
+                    p->mixed->want(p->mixed->in[k], !sounds || (!starts && (!only_starts || at_once-- > 0)));
                 }
 }
 
@@ -646,6 +653,7 @@ bool read_whole(const char *path, std::vector<uint8_t> &d) {
 }
 bool copy_ticket(FILE *, FILE *) { return false; }
 void unpack_here(const char *) {}
+bool only_starts;
 void level_begins(const std::string &, const std::string &, const std::string &) {}
 void level_there() {}
 void shrink_folder(const std::string &) {}

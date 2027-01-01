@@ -32,7 +32,9 @@ flowchart LR
 
 **Memory.** The game's 4 GB lie in one piece at a fixed place, so an address in the game is an address on your computer plus a constant. The first 64 KB may not be touched: null pointers stop where they happen.
 
-**Doors and saving.** The game draws its progress bar again after every small file, hundreds of times a second. `draw_all()` in `glide.cpp` lets it do so 30 times a second while it saves or enters a world, which takes half the time and less.
+**Doors, saving, a new game.** The game draws its progress bar again after every small file, hundreds of times a second. `draw_all()` in `glide.cpp` lets it do so 30 times a second while it saves or enters a world. And new pixels always go into a new texture (`new_texture()`): in one that the last picture still uses, the whole game would stop until the graphics chip is done with it.
+
+**The start.** Opening a window takes macOS longer than all the rest, and only the main thread may do it. Meanwhile the other cores unpack what every start reads (`first_files` in `main.cpp`) and find out the real sizes of the 6,000 files the game lists (`list_ahead()` in `crt.cpp`).
 
 **Motion.** The world still moves 15 times a second. `smooth.cpp` keeps the last two steps and draws the time between them: where bodies are, how they are turned, and the shape of each one, point by point. So what you see is up to a fifteenth of a second behind; where you look is not.
 

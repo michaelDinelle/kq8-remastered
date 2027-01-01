@@ -704,10 +704,10 @@ void sound_ready() { if (sound_awake.valid()) sound_awake.wait(); }
 void video_wake() {
     if (getenv("KQ_HIDDEN")) SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy"); // tests are never heard
     if (!SDL_Init(SDL_INIT_VIDEO)) fatal("SDL: %s", SDL_GetError());
-#ifdef __APPLE__
+#if defined(__APPLE__) && !TARGET_OS_IPHONE
     auto how = std::launch::async; // the system's sound service takes its time: meanwhile the window opens
 #else
-    auto how = std::launch::deferred;
+    auto how = std::launch::deferred; // when it is wanted
 #endif
     sound_awake = std::async(how, [] { if (!SDL_Init(SDL_INIT_AUDIO)) logf_("no sound: %s\n", SDL_GetError()); });
 }

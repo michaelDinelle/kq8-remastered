@@ -32,4 +32,5 @@ void unpack_here(const char *path);                    // before somebody writes
 void shrink_folder(const std::string &folder);         // gives tickets for what an older version left there
 
 void level_begins(const std::string &name, const std::string &root, const std::string &hints); // gets ready what it will read
+extern bool only_starts; // of its sounds: the game reads one when it is heard, and then all of it
 void level_there();                                                                            // and throws out what it has read

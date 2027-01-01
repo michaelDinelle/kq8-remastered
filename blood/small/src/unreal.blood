@@ -92,8 +92,11 @@ fn specials(d: [u8]) -> Vec<Special> {
             let f = index(d, mut o)
             if f < 0 || f.to_u64() >= names.len() { continue }
             if names[f.to_u64()] == "mp2" {
-                for from in o..std.num.min(o + 40, end) {
-                    if mouth.frame(d[0..end], from) > 0 { out.push(Special { at: from, n: end - from, kind: 4, w: 0, pal: 0 }); break }
+                let from = if version > 61 { o + 4 } else { o }
+                let n = count(d, mut from)
+                let stop = if from + n <= end { from + n } else { end } // behind it lie a few notes about the sound, and those are read without it
+                for first in o..std.num.min(o + 40, stop) {
+                    if mouth.frame(d[0..stop], first) > 0 { out.push(Special { at: first, n: stop - first, kind: 4, w: 0, pal: 0 }); break }
                 }
             }
             if names[f.to_u64()] != "XA" { continue }

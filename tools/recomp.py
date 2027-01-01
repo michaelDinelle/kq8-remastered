@@ -262,7 +262,7 @@ def rd(i, o):
         s = i.imm_size
         if i.imm_offset and i.address + i.imm_offset in patched:
             return f'(u{o.size * 8})(s{s * 8})M{s * 8}({i.address + i.imm_offset:#x})'
-        return f'{o.imm & ((1 << o.size * 8) - 1):#x}u'
+        return f'{o.imm & ((1 << (o.size or 1) * 8) - 1):#x}u'  # capstone gives the 1 of "rcl [x], 1" no size
     return f'M{o.size * 8}({ea(i, o)})'
 
 

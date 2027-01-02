@@ -78,7 +78,7 @@ Every key can be changed under *Options, Controls*.
 - **Not tried yet:** Linux and Steam Deck, with the Windows version through Proton.
 - **Something broke?** [Open an issue](../../issues) with the report the game keeps next to your saved games.
 
-Curious? [How it works](docs/how-it-works.md). Another game? The [remaster-game](https://github.com/michaelDinelle/remaster-game) skill teaches your agent. Made the same way: [Chamber of Secrets](https://github.com/michaelDinelle/hp2-remastered) and [Philosopher's Stone](https://github.com/michaelDinelle/hp1-remastered).
+Curious? [How it works](docs/how-it-works.md). Another game? The [remaster-anything](https://github.com/michaelDinelle/remaster-anything) skill teaches your agent. Made the same way: [Philosopher's Stone](https://github.com/michaelDinelle/hp1-remastered), [Chamber of Secrets](https://github.com/michaelDinelle/hp2-remastered) and [Prisoner of Azkaban](https://github.com/michaelDinelle/hp3-remastered).
 
 ## Fair and square
 

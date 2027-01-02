@@ -34,4 +34,4 @@ Read [docs/how-it-works.md](docs/how-it-works.md), then the file it names. Then:
 
 ## Someone wants this for another game
 
-Use the [remaster-game](https://github.com/michaelDinelle/remaster-game) skill. It names this project as its example.
+Use the [remaster-anything](https://github.com/michaelDinelle/remaster-anything) skill. It names this project as its example.
